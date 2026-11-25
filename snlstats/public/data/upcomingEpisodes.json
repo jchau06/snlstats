@@ -2,17 +2,10 @@
   "upcomingEpisodes": [
     {
       "seasonNumber": 52,
-      "episodeNumber": 5,
-      "airDate": "2026-11-7",
-      "host": "Druski",
-      "musicalGuest": "The Strokes"
-    },
-    {
-      "seasonNumber": 52,
-      "episodeNumber": 6,
-      "airDate": "2026-11-14",
-      "host": "John Mulaney",
-      "musicalGuest": "Phoebe Bridgers"
+      "episodeNumber": 7,
+      "airDate": "2026-12-05",
+      "host": "Amanda Seyfried",
+      "musicalGuest": "Don Toliver"
     }
   ]
 }

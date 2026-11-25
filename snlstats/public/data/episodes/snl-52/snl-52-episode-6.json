@@ -1,128 +1,134 @@
 {
   "season": 52,
-  "episode": 1,
-  "airDate": "2026-9-26",
-  "host": "Jalen Brunson",
-  "musicalGuest": "KATSEYE",
-  "liveFromNewYork": ["James Austin Johnson"],
+  "episode": 6,
+  "airDate": "2026-11-14",
+  "host": "John Mulaney",
+  "musicalGuest": "Phoebe Bridgers",
+  "liveFromNewYork": [
+    "Ben Marshall",
+    "James Austin Johnson",
+    "Andrew Dismukes",
+    "Jane Wickline",
+    "Jeremy Culhane"
+  ],
   "castPerformance": [
     {
       "name": "Ashley Padilla",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 518,
+      "sketchCount": 3,
+      "powerRanking": 128.1,
       "status": "present"
     },
     {
       "name": "Colin Jost",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 307,
+      "sketchCount": 1,
+      "powerRanking": 60.4,
       "status": "present"
     },
     {
       "name": "Mikey Day",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 255,
+      "sketchCount": 5,
+      "powerRanking": 77.0,
       "status": "present"
     },
     {
       "name": "James Austin Johnson",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 191,
+      "sketchCount": 3,
+      "powerRanking": 53.8,
       "status": "present"
     },
     {
       "name": "Sarah Sherman",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 292,
+      "sketchCount": 4,
+      "powerRanking": 72.7,
       "status": "present"
     },
     {
       "name": "Marcello Hernandez",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 209,
+      "sketchCount": 2,
+      "powerRanking": 44.0,
       "status": "present"
     },
     {
       "name": "Kenan Thompson",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 419,
+      "sketchCount": 3,
+      "powerRanking": 99.4,
       "status": "present"
     },
     {
       "name": "Andrew Dismukes",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 217,
+      "sketchCount": 3,
+      "powerRanking": 53.1,
       "status": "present"
     },
     {
       "name": "Michael Che",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 183,
+      "sketchCount": 1,
+      "powerRanking": 41.6,
       "status": "present"
     },
     {
       "name": "Jane Wickline",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 119,
+      "sketchCount": 4,
+      "powerRanking": 61.3,
       "status": "present"
     },
     {
       "name": "Veronika Slowikowska",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 69,
+      "sketchCount": 1,
+      "powerRanking": 14.9,
       "status": "present"
     },
     {
       "name": "Jeremy Culhane",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 331,
+      "sketchCount": 3,
+      "powerRanking": 87.6,
       "status": "present"
     },
     {
       "name": "Ben Marshall",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 146,
+      "sketchCount": 4,
+      "powerRanking": 57.7,
       "status": "present"
     },
     {
       "name": "Tommy Brennan",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 353,
+      "sketchCount": 3,
+      "powerRanking": 84.8,
       "status": "present"
     },
     {
       "name": "Kam Patterson",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 196,
+      "sketchCount": 2,
+      "powerRanking": 43.1,
       "status": "present"
     },
     {
       "name": "Grace Reiter",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 51,
+      "sketchCount": 1,
+      "powerRanking": 13.2,
       "status": "present"
     },
     {
       "name": "Saidah Belo-Osagie",
-      "screenTimeSeconds": 0,
-      "sketchCount": 0,
-      "powerRanking": 0,
+      "screenTimeSeconds": 56,
+      "sketchCount": 1,
+      "powerRanking": 9.6,
       "status": "present"
     }
   ]
