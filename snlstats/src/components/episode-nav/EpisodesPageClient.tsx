@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { SeasonEpisodesSection } from "./SeasonEpisodesSection";
+import { Select } from "@/src/components/ui/Select";
 
 interface Episode {
   id: string;
@@ -42,7 +43,7 @@ export function EpisodesPageClient({
   const [globalSort, setGlobalSort] = useState<GlobalSortType>("latest");
   const [version, setVersion] = useState<VersionType>(currentVersion);
   const [expandedSeasons, setExpandedSeasons] = useState<Set<string>>(
-    new Set()
+    new Set(),
   );
 
   const toggleSeasonExpanded = (seasonId: string) => {
@@ -109,14 +110,16 @@ export function EpisodesPageClient({
           </div>
 
           {/* Version Selector */}
-          <select
+          <Select
+            aria-label="Show version"
             value={version}
             onChange={(e) => setVersion(e.target.value as VersionType)}
-            className="bg-neutral border border-secondary text-tertiary px-4 py-2 rounded-sm font-mono text-xs uppercase font-bold hover:border-primary transition-colors cursor-pointer"
           >
             <option value="us">US Version (NBC)</option>
-            <option value="uk">UK Version</option>
-          </select>
+            <option value="uk" disabled>
+              UK Version (Coming Soon)
+            </option>
+          </Select>
         </div>
       </div>
 

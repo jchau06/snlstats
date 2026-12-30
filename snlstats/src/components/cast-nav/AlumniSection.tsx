@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { CastMemberData, SortType } from "./CastMemberNavigationPageClient";
 import { CastMemberCard } from "./CastMemberCard";
+import { Select } from "@/src/components/ui/Select";
 
 interface AlumniSectionProps {
   castMembers: CastMemberData[];
@@ -87,10 +88,11 @@ export function AlumniSection({
         </div>
 
         {/* Sort Dropdown */}
-        <select
+        <Select
+          wrapperClassName="shrink-0"
+          aria-label="Sort alumni"
           value={sortBy}
           onChange={(e) => onSortChange(e.target.value as SortType)}
-          className="bg-neutral border border-secondary text-tertiary px-4 py-2 rounded-sm font-mono text-xs uppercase font-bold hover:border-primary transition-colors cursor-pointer whitespace-nowrap"
         >
           <option value="default">Alphabetical</option>
           <option value="earliest-hires">Earliest Hires</option>
@@ -102,7 +104,7 @@ export function AlumniSection({
           <option value="total-episodes">Total Episodes</option>
           <option value="power-ranking">Power Ranking</option>
           <option value="total-lfnys">Total LFNYs</option>
-        </select>
+        </Select>
       </div>
 
       {/* Cast Grid */}

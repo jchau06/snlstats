@@ -3,6 +3,7 @@
 
 import React, { useState, useMemo } from "react";
 import { SeasonCard } from "./SeasonCard";
+import { Select } from "@/src/components/ui/Select";
 
 interface Season {
   id: string;
@@ -40,9 +41,9 @@ export function SeasonNavigationPageClient({
       [...seasons].sort((a, b) =>
         globalSort === "latest"
           ? b.seasonNumber - a.seasonNumber
-          : a.seasonNumber - b.seasonNumber
+          : a.seasonNumber - b.seasonNumber,
       ),
-    [seasons, globalSort]
+    [seasons, globalSort],
   );
 
   return (
@@ -72,17 +73,16 @@ export function SeasonNavigationPageClient({
             ))}
           </div>
 
-          <select
+          <Select
             value={version}
             onChange={(e) => setVersion(e.target.value as VersionType)}
             aria-label="Show version"
-            className="bg-neutral border border-secondary text-tertiary px-4 py-2 rounded-sm font-mono text-xs uppercase font-bold hover:border-primary transition-colors cursor-pointer"
           >
             <option value="us">US VERSION (NBC)</option>
             <option value="uk" disabled>
               UK VERSION (COMING SOON)
             </option>
-          </select>
+          </Select>
         </div>
       </div>
 
