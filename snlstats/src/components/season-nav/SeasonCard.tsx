@@ -1,4 +1,3 @@
-// src/components/seasons-nav/SeasonCard.tsx
 "use client";
 
 import React from "react";
@@ -26,7 +25,6 @@ export function SeasonCard({ season }: SeasonCardProps) {
   return (
     <Link href={seasonLink} className="group">
       <div className="relative overflow-hidden rounded-lg border border-[#2C2C2A] hover:border-primary transition-colors duration-base h-80">
-        {/* Background Image */}
         {season.navImageUrl ? (
           <Image
             src={season.navImageUrl}
@@ -34,7 +32,7 @@ export function SeasonCard({ season }: SeasonCardProps) {
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover group-hover:scale-105 transition-transform duration-base"
-            priority={true}
+            priority={season.isLive}
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-secondary to-secondary/50 flex items-center justify-center">
@@ -42,40 +40,36 @@ export function SeasonCard({ season }: SeasonCardProps) {
           </div>
         )}
 
-        {/* Dark Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
 
-        {/* Live Badge */}
+        {/* Live badge: same ping dot as the header */}
         {season.isLive && (
-          <div className="absolute top-4 left-4">
-            <div className="flex items-center gap-2 bg-primary text-neutral px-3 py-1 rounded-full">
-              <div className="w-2 h-2 bg-neutral rounded-full animate-pulse" />
-              <span className="font-mono text-xs uppercase font-bold">Live Now</span>
-            </div>
+          <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full border border-primary/60 bg-black/70 px-3 py-1.5 backdrop-blur-sm">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-40 animate-ping motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+            </span>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+              Live Now
+            </span>
           </div>
         )}
 
-        {/* Content - Bottom */}
-        <div className="absolute bottom-0 left-0 right-0 p-6">
-          <div className="space-y-3">
-            {/* Season Number and Title */}
-            <div>
-              <h3 className="font-heading text-2xl font-bold text-white group-hover:text-primary transition-colors duration-base">
-                Season {season.seasonNumber}
-              </h3>
-            </div>
+        <div className="absolute bottom-0 left-0 right-0 p-6 space-y-3">
+          <h3 className="relative w-fit pb-1 font-heading text-2xl font-bold text-white group-hover:text-primary transition-colors duration-base">
+            Season {season.seasonNumber}
+            {/* Grows on hover, like the header nav */}
+            <span className="absolute bottom-0 left-1/2 h-[2px] w-0 -translate-x-1/2 bg-primary transition-all duration-300 group-hover:w-8" />
+          </h3>
 
-            {/* Year Range */}
-            <p className="font-mono text-sm text-tertiary">
-              {season.yearStarted}-{season.yearEnded}
-            </p>
+          <p className="font-mono text-sm text-tertiary">
+            {season.yearStarted}-{season.yearEnded}
+          </p>
 
-            {/* Episode Count Badge */}
-            <div className="inline-block">
-              <span className="font-mono text-xs uppercase font-bold text-tertiary border border-secondary px-3 py-2 rounded-sm">
-                {season.numEpisodes} Episodes
-              </span>
-            </div>
+          <div className="inline-block">
+            <span className="font-mono text-xs uppercase font-bold text-tertiary border border-secondary px-3 py-2 rounded-sm">
+              {season.numEpisodes} {season.numEpisodes === 1 ? "Episode" : "Episodes"}
+            </span>
           </div>
         </div>
       </div>

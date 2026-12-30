@@ -16,9 +16,9 @@ export async function SeasonNavigationPageServer({
       seasonNumber: true,
       yearStarted: true,
       yearEnded: true,
-      numEpisodes: true,
       heroImageUrl: true,
       navImageUrl: true,
+      _count: { select: { episodes: true } },
     },
     orderBy: { seasonNumber: "desc" },
   });
@@ -28,8 +28,9 @@ export async function SeasonNavigationPageServer({
 
   // Transform data for client component
   // Convert null to undefined to match client component types
-  const transformedSeasons = seasons.map((season) => ({
+  const transformedSeasons = seasons.map(({ _count, ...season }) => ({
     ...season,
+    numEpisodes: _count.episodes,
     heroImageUrl: season.heroImageUrl ?? undefined,
     navImageUrl: season.navImageUrl ?? undefined,
     isLive: season.seasonNumber === liveSeasonNumber,

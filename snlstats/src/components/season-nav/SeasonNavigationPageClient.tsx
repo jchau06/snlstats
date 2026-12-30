@@ -94,7 +94,7 @@ export function SeasonNavigationPageClient({
             className="bg-neutral border border-secondary text-tertiary px-4 py-2 rounded-sm font-mono text-xs uppercase font-bold hover:border-primary transition-colors cursor-pointer"
           >
             <option value="us">{getVersionDropdownLabel()}</option>
-            <option value="uk">UK VERSION</option>
+            <option value="uk" disabled>UK VERSION (COMING SOON)</option>
           </select>
         </div>
       </div>
