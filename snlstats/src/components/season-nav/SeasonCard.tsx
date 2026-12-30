@@ -23,52 +23,53 @@ export function SeasonCard({ season }: SeasonCardProps) {
   const seasonLink = `/seasons/${season.seasonNumber}`;
 
   return (
-    <Link href={seasonLink} className="group">
-      <div className="relative overflow-hidden rounded-lg border border-[#2C2C2A] hover:border-primary transition-colors duration-base h-80">
-        {season.navImageUrl ? (
-          <Image
-            src={season.navImageUrl}
-            alt={`Season ${season.seasonNumber}`}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover group-hover:scale-105 transition-transform duration-base"
-            priority={season.isLive}
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-br from-secondary to-secondary/50 flex items-center justify-center">
-            <span className="text-[#8A8885] text-lg">Season {season.seasonNumber}</span>
-          </div>
-        )}
+    <Link href={seasonLink} className="group no-underline hover:no-underline">
+      <div className="relative overflow-hidden rounded-lg border border-[#2C2C2A] hover:border-primary transition-colors duration-base h-full">
+        <div className="relative aspect-video overflow-hidden bg-black">
+          {season.navImageUrl ? (
+            <Image
+              src={season.navImageUrl}
+              alt={`Season ${season.seasonNumber}`}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className="object-contain group-hover:scale-105 transition-transform duration-base"
+              priority={season.isLive}
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-secondary to-secondary/50 flex items-center justify-center">
+              <span className="text-[#8A8885] text-lg">
+                Season {season.seasonNumber}
+              </span>
+            </div>
+          )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+          {/* Live badge: same ping dot as the header */}
+          {season.isLive && (
+            <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full border border-primary/60 bg-black/70 px-3 py-1.5 backdrop-blur-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-40 animate-ping motion-reduce:animate-none" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+              </span>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+                Live Now
+              </span>
+            </div>
+          )}
+        </div>
 
-        {/* Live badge: same ping dot as the header */}
-        {season.isLive && (
-          <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full border border-primary/60 bg-black/70 px-3 py-1.5 backdrop-blur-sm">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-40 animate-ping motion-reduce:animate-none" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-            </span>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-              Live Now
-            </span>
-          </div>
-        )}
-
-        <div className="absolute bottom-0 left-0 right-0 p-6 space-y-3">
+        <div className="p-5">
           <h3 className="relative w-fit pb-1 font-heading text-2xl font-bold text-white group-hover:text-primary transition-colors duration-base">
             Season {season.seasonNumber}
-            {/* Grows on hover, like the header nav */}
             <span className="absolute bottom-0 left-1/2 h-[2px] w-0 -translate-x-1/2 bg-primary transition-all duration-300 group-hover:w-8" />
           </h3>
 
-          <p className="font-mono text-sm text-tertiary">
-            {season.yearStarted}-{season.yearEnded}
-          </p>
-
-          <div className="inline-block">
-            <span className="font-mono text-xs uppercase font-bold text-tertiary border border-secondary px-3 py-2 rounded-sm">
-              {season.numEpisodes} {season.numEpisodes === 1 ? "Episode" : "Episodes"}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-sm text-[#8A8885]">
+              {season.yearStarted}-{season.yearEnded}
+            </p>
+            <span className="font-mono text-xs uppercase font-bold text-tertiary border border-secondary px-3 py-1.5 rounded-sm">
+              {season.numEpisodes}{" "}
+              {season.numEpisodes === 1 ? "Episode" : "Episodes"}
             </span>
           </div>
         </div>
