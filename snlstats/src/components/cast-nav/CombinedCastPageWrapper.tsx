@@ -8,12 +8,14 @@ interface CombinedCastPageWrapperProps {
   castMembers: CastMemberData[];
   currentCastMembers: CastMemberData[];
   alumniCastMembers: CastMemberData[];
+  currentSeason: number;
 }
 
 export function CombinedCastPageWrapper({
   castMembers,
   currentCastMembers,
   alumniCastMembers,
+  currentSeason,
 }: CombinedCastPageWrapperProps) {
   const [sortBy, setSortBy] = useState<SortType>("default");
 
@@ -24,6 +26,7 @@ export function CombinedCastPageWrapper({
       onSortChange={setSortBy}
       currentCastMembers={currentCastMembers}
       alumniCastMembers={alumniCastMembers}
+      currentSeason={currentSeason}
     />
   );
 }

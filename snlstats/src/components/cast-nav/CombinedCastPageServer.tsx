@@ -14,6 +14,7 @@ async function fetchAndTransformCastMembers() {
             },
           },
         },
+        orderBy: { season: { seasonNumber: "asc" } },
       },
       careerStats: true,
     },
@@ -21,9 +22,8 @@ async function fetchAndTransformCastMembers() {
   });
 
   return castMembers.map((member) => {
-    const currentSeasonCast = member.seasonCast
-      ? member.seasonCast[member.seasonCast.length - 1]
-      : null;
+    // Last entry is the most recent season, thanks to the orderBy above
+    const currentSeasonCast = member.seasonCast.at(-1);
 
     return {
       id: member.id,
@@ -40,17 +40,14 @@ async function fetchAndTransformCastMembers() {
       careerStats: member.careerStats
         ? {
             totalAppearances: member.careerStats.totalAppearances,
-            totalScreenTimeSeconds:
-              member.careerStats.totalScreenTimeSeconds,
+            totalScreenTimeSeconds: member.careerStats.totalScreenTimeSeconds,
             averageScreenTimeSeconds: Number(
               member.careerStats.averageScreenTimeSeconds
             ),
             averageAppearancesPerEp: Number(
               member.careerStats.averageAppearancesPerEp
             ),
-            averagePowerRanking: Number(
-              member.careerStats.averagePowerRanking
-            ),
+            averagePowerRanking: Number(member.careerStats.averagePowerRanking),
             totalLiveFromNewYorks: member.careerStats.totalLiveFromNewYorks,
             totalSeasons: member.careerStats.totalSeasons,
             totalEpisodes: member.careerStats.totalEpisodes,
@@ -61,7 +58,13 @@ async function fetchAndTransformCastMembers() {
 }
 
 export async function CombinedCastPageServer() {
-  const allCastMembers = await fetchAndTransformCastMembers();
+  const [allCastMembers, latestSeason] = await Promise.all([
+    fetchAndTransformCastMembers(),
+    prisma.season.findFirst({
+      orderBy: { seasonNumber: "desc" },
+      select: { seasonNumber: true },
+    }),
+  ]);
 
   const currentCastMembers = allCastMembers.filter(
     (m) => !m.leaveSeason && m.status !== "alumni"
@@ -76,6 +79,7 @@ export async function CombinedCastPageServer() {
       castMembers={allCastMembers}
       currentCastMembers={currentCastMembers}
       alumniCastMembers={alumniCastMembers}
+      currentSeason={latestSeason?.seasonNumber ?? 0}
     />
   );
 }

@@ -7,10 +7,11 @@ import { Select } from "@/src/components/ui/Select";
 
 interface CombinedCastPageClientProps {
   castMembers: CastMemberData[];
-  sortBy: SortType;  
+  sortBy: SortType;
   onSortChange: (sort: SortType) => void;
   currentCastMembers: CastMemberData[];
   alumniCastMembers: CastMemberData[];
+  currentSeason: number;
 }
 
 type ViewType = "current" | "alumni" | "all";
@@ -19,6 +20,7 @@ export function CombinedCastPageClient({
   castMembers,
   currentCastMembers,
   alumniCastMembers,
+  currentSeason,
 }: CombinedCastPageClientProps) {
   const [view, setView] = useState<ViewType>("current");
   const [sortBy, setSortBy] = useState<SortType>("default");
@@ -58,12 +60,12 @@ export function CombinedCastPageClient({
         const seasonQuery = query.replace(/season\s*/i, "");
         if (seasonQuery && !isNaN(Number(seasonQuery))) {
           const seasonNum = Number(seasonQuery);
+          // No one is in a season that doesn't exist yet
+          if (seasonNum > currentSeason) return false;
           if (!member.joinSeason) return false;
 
-          // Current cast: only check join season (no leave season)
+          // Current cast: active from their join season onward
           if (!member.leaveSeason) {
-            // Only show if the season is current (i.e., they joined in or before the current season)
-            // For simplicity, we assume current season exists in data
             return member.joinSeason <= seasonNum;
           }
 
@@ -167,7 +169,7 @@ export function CombinedCastPageClient({
     }
 
     return members;
-  }, [displayMembers, sortBy, searchQuery]);
+  }, [displayMembers, sortBy, searchQuery, currentSeason]);
 
   return (
     <div className="space-y-8">
@@ -209,7 +211,7 @@ export function CombinedCastPageClient({
         <div className="relative flex-1 min-w-0">
           <input
             type="text"
-            placeholder="Search Cast or Season"
+            placeholder="Search Cast or Season (E.G., 'Season 45')"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-neutral border border-secondary text-tertiary px-4 py-2 rounded-sm font-mono text-xs uppercase placeholder-[#666] hover:border-primary focus:border-primary focus:outline-none transition-colors"
@@ -226,11 +228,11 @@ export function CombinedCastPageClient({
 
         {/* Sort Dropdown */}
         <Select
-  wrapperClassName="shrink-0"
-  aria-label="Sort cast members"
-  value={sortBy}
-  onChange={(e) => setSortBy(e.target.value as SortType)}
->
+          wrapperClassName="shrink-0"
+          aria-label="Sort cast members"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as SortType)}
+        >
           <option value="default">Alphabetical</option>
           <option value="earliest-hires">Earliest Hires</option>
           <option value="latest-hires">Latest Hires</option>
