@@ -48,14 +48,12 @@ export function Header({ className = "" }: HeaderProps) {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 mt-1.5">
-              <span className="h-px w-5 bg-primary/50" />
-
-              <span className="font-mono text-[9px] sm:text-[10px] tracking-[0.28em] uppercase text-[#8A8885]">
+            <div className="flex items-center gap-2 mt-1.5 whitespace-nowrap">
+              <span className="block h-px w-5 bg-primary/50" />
+              <span className="font-mono text-[9px] sm:text-[10px] tracking-[0.14em] sm:tracking-[0.28em] uppercase text-[#8A8885]">
                 Saturday Night Live Analytics
               </span>
-
-              <span className="h-px w-5 bg-primary/50" />
+              <span className="block h-px w-5 bg-primary/50" />
             </div>
           </Link>
 
