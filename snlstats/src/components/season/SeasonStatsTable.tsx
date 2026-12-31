@@ -86,8 +86,7 @@ export function SeasonStatsTable({
         };
       }
 
-      castMap[perf.castMemberId].screenTimeSeconds +=
-        perf.screenTimeSeconds;
+      castMap[perf.castMemberId].screenTimeSeconds += perf.screenTimeSeconds;
 
       castMap[perf.castMemberId].sketchCount += perf.sketchCount;
 
@@ -147,10 +146,8 @@ export function SeasonStatsTable({
     } else if (sortBy === "lfnyCount") {
       sorted.sort((a, b) =>
         sortOrder === "desc"
-          ? (lfnyCount[b.castMemberId] || 0) -
-            (lfnyCount[a.castMemberId] || 0)
-          : (lfnyCount[a.castMemberId] || 0) -
-            (lfnyCount[b.castMemberId] || 0),
+          ? (lfnyCount[b.castMemberId] || 0) - (lfnyCount[a.castMemberId] || 0)
+          : (lfnyCount[a.castMemberId] || 0) - (lfnyCount[b.castMemberId] || 0),
       );
     }
 
@@ -211,8 +208,7 @@ export function SeasonStatsTable({
         displayScreenTime / member.episodesAppeared,
       );
 
-      displaySketchCount =
-        displaySketchCount / member.episodesAppeared;
+      displaySketchCount = displaySketchCount / member.episodesAppeared;
 
       displayPowerRanking = displayPowerRanking; // Already averaged
 
@@ -221,9 +217,7 @@ export function SeasonStatsTable({
 
     return {
       rank: String(
-        sortOrder === "desc"
-          ? idx + 1
-          : aggregatedData.length - idx,
+        sortOrder === "desc" ? idx + 1 : aggregatedData.length - idx,
       ),
 
       castMember: (
@@ -333,25 +327,19 @@ export function SeasonStatsTable({
                     aria-label="Increase starting episode"
                     className="w-4 h-4 flex items-center justify-center text-primary hover:text-tertiary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
-                    <span className="text-[10px] leading-none">
-                      ▲
-                    </span>
+                    <span className="text-[10px] leading-none">▲</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => {
-                      setEpisodeStart((current) =>
-                        Math.max(current - 1, 1),
-                      );
+                      setEpisodeStart((current) => Math.max(current - 1, 1));
                     }}
                     disabled={episodeStart <= 1}
                     aria-label="Decrease starting episode"
                     className="w-4 h-4 flex items-center justify-center text-primary hover:text-tertiary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
-                    <span className="text-[10px] leading-none">
-                      ▼
-                    </span>
+                    <span className="text-[10px] leading-none">▼</span>
                   </button>
                 </div>
               </div>
@@ -366,10 +354,7 @@ export function SeasonStatsTable({
                   onChange={(e) => {
                     const val = Math.min(
                       totalEpisodes,
-                      Math.max(
-                        episodeStart,
-                        Number(e.target.value),
-                      ),
+                      Math.max(episodeStart, Number(e.target.value)),
                     );
 
                     setEpisodeEnd(val);
@@ -392,9 +377,7 @@ export function SeasonStatsTable({
                     aria-label="Increase ending episode"
                     className="w-4 h-4 flex items-center justify-center text-primary hover:text-tertiary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
-                    <span className="text-[10px] leading-none">
-                      ▲
-                    </span>
+                    <span className="text-[10px] leading-none">▲</span>
                   </button>
 
                   <button
@@ -408,9 +391,7 @@ export function SeasonStatsTable({
                     aria-label="Decrease ending episode"
                     className="w-4 h-4 flex items-center justify-center text-primary hover:text-tertiary disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
-                    <span className="text-[10px] leading-none">
-                      ▼
-                    </span>
+                    <span className="text-[10px] leading-none">▼</span>
                   </button>
                 </div>
               </div>
@@ -446,46 +427,32 @@ export function SeasonStatsTable({
         {/* Table */}
         <Table
           columns={[
-            {
-              key: "rank",
-              label: "Rank",
-              align: "center",
-              sortable: true,
-            },
-            {
-              key: "castMember",
-              label: "Cast Member",
-              sortable: false,
-            },
-            {
-              key: "episodesAppeared",
-              label: "Episodes",
-              align: "right",
-              sortable: false,
-            },
+            { key: "rank", label: "Rank", align: "center", sortable: true },
+            { key: "castMember", label: "Cast Member" },
+            { key: "episodesAppeared", label: "Episodes", align: "center" },
             {
               key: "screenTime",
               label: "Screen Time (MIN)",
-              align: "right",
+              align: "center",
               sortable: true,
             },
             {
               key: "sketchCount",
               label: "Sketches",
-              align: "right",
+              align: "center",
               sortable: true,
             },
             {
               key: "powerRanking",
               label: "Avg PWR Rank",
-              align: "right",
+              align: "center",
               sortable: true,
               highlight: true,
             },
             {
               key: "lfnyCount",
               label: "LFNY",
-              align: "right",
+              align: "center",
               sortable: true,
             },
           ]}

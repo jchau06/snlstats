@@ -29,6 +29,7 @@ export interface CastMemberData {
 interface CastMemberNavigationPageClientProps {
   castMembers: CastMemberData[];
   isAlumniPage?: boolean;
+  currentSeason?: number;
 }
 
 export type SortType =
@@ -142,6 +143,7 @@ const addRankings = (members: CastMemberData[], sortBy: SortType): void => {
 export function CastMemberNavigationPageClient({
   castMembers,
   isAlumniPage = false,
+  currentSeason = Infinity, // no upper limit unless the caller passes one
 }: CastMemberNavigationPageClientProps) {
   const [sortBy, setSortBy] = useState<SortType>("default");
 
@@ -177,6 +179,7 @@ export function CastMemberNavigationPageClient({
       onSortChange={setSortBy}
       currentCastMembers={currentCastMembers}
       alumniCastMembers={alumniCastMembers}
+      currentSeason={currentSeason}
     />
   );
 }
