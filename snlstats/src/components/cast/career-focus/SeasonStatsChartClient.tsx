@@ -26,15 +26,30 @@ type MetricType = "screenTime" | "segments" | "powerRanking";
 type DataType = "totals" | "averages";
 type SortType = "latest" | "oldest" | "highest" | "lowest";
 
+const METRICS: { value: MetricType; label: string; short: string }[] = [
+  { value: "screenTime", label: "Screen Time", short: "Time" },
+  { value: "segments", label: "Segment Count", short: "Segments" },
+  { value: "powerRanking", label: "Power Ranking", short: "Power" },
+];
+
+const DATA_TYPES: { value: DataType; label: string }[] = [
+  { value: "totals", label: "Totals" },
+  { value: "averages", label: "Averages" },
+];
+
+const toggleClass = (active: boolean) =>
+  `px-3 py-2 rounded-sm font-mono text-xs uppercase transition-colors whitespace-nowrap ${
+    active
+      ? "bg-primary text-neutral font-bold"
+      : "bg-neutral border border-secondary text-tertiary hover:border-primary"
+  }`;
+
 const formatTimeLabel = (seconds: number): string => {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const secs = Math.round(seconds % 60);
 
-  if (hours > 0) {
-    return `${hours}H ${minutes}M`;
-  }
-
+  if (hours > 0) return `${hours}H ${minutes}M`;
   return `${minutes}M ${secs}S`;
 };
 
@@ -63,14 +78,10 @@ const formatValue = (
   metric: MetricType,
   dataType: DataType,
 ): string => {
-  if (metric === "screenTime") {
-    return formatTimeLabel(value);
-  }
+  if (metric === "screenTime") return formatTimeLabel(value);
 
-  if (metric === "segments") {
-    return dataType === "totals"
-      ? Math.round(value).toString()
-      : value.toFixed(2);
+  if (metric === "segments" && dataType === "totals") {
+    return Math.round(value).toString();
   }
 
   return value.toFixed(2);
@@ -84,9 +95,7 @@ const getSubtitle = (metric: MetricType, dataType: DataType): string => {
         ? "Segment count"
         : "Power ranking";
 
-  const dataName = dataType === "totals" ? "totals" : "averages";
-
-  return `${metricName} ${dataName} by season`;
+  return `${metricName} ${dataType} by season`;
 };
 
 interface CustomTooltipProps {
@@ -102,75 +111,53 @@ const CustomTooltip = ({
   metric,
   dataType,
 }: CustomTooltipProps) => {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload as ChartData;
+  if (!active || !payload?.length) return null;
 
-    const value = getMetricValue(data, metric, dataType);
+  const data = payload[0].payload;
 
-    return (
-      <div className="bg-secondary border border-primary p-3 rounded-lg">
-        <p className="font-sans font-semibold text-tertiary">
-          S{data.seasonNumber} ({data.yearStarted}-{data.yearEnded})
-        </p>
-
-        <p className="font-mono text-primary font-bold">
-          {formatValue(value, metric, dataType)}
-        </p>
-
-        <p className="font-mono text-white/60 text-sm">
-          Rank: #{data.castMemberRankInSeason} / {data.castMembersInSeason}
-        </p>
-      </div>
-    );
-  }
-
-  return null;
+  return (
+    <div className="bg-secondary border border-primary p-3 rounded-lg">
+      <p className="font-sans font-semibold text-tertiary">
+        S{data.seasonNumber} ({data.yearStarted}-{data.yearEnded})
+      </p>
+      <p className="font-mono text-primary font-bold">
+        {formatValue(getMetricValue(data, metric, dataType), metric, dataType)}
+      </p>
+      <p className="font-mono text-white/60 text-sm">
+        Rank: #{data.castMemberRankInSeason} / {data.castMembersInSeason}
+      </p>
+    </div>
+  );
 };
 
 export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
   const [metric, setMetric] = useState<MetricType>("screenTime");
-
   const [dataType, setDataType] = useState<DataType>("totals");
-
   const [sortBy, setSortBy] = useState<SortType>("latest");
 
   /*
-   * Measure the chart's actual available width instead
-   * of using Recharts ResponsiveContainer.
-   *
-   * This avoids the -1 x -1 measurement warning while
-   * still allowing the chart to resize naturally.
+   * Measure the available width instead of using
+   * Recharts ResponsiveContainer, which avoids the
+   * -1 x -1 measurement warning.
    */
   const chartContainerRef = useRef<HTMLDivElement>(null);
-
   const [chartWidth, setChartWidth] = useState(800);
 
   useEffect(() => {
     const element = chartContainerRef.current;
-
-    if (!element) {
-      return;
-    }
+    if (!element) return;
 
     const updateWidth = () => {
       const width = element.getBoundingClientRect().width;
-
-      if (width > 0) {
-        setChartWidth(width);
-      }
+      if (width > 0) setChartWidth(width);
     };
 
-    // Initial measurement
     updateWidth();
 
-    // Re-measure whenever the container changes size
     const observer = new ResizeObserver(updateWidth);
-
     observer.observe(element);
 
-    return () => {
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 
   if (!data || data.length === 0) {
@@ -181,106 +168,77 @@ export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
     );
   }
 
-  // Sort data
   const sortedData = [...data].sort((a, b) => {
-    if (sortBy === "latest") {
-      return b.seasonNumber - a.seasonNumber;
-    }
-
-    if (sortBy === "oldest") {
-      return a.seasonNumber - b.seasonNumber;
-    }
+    if (sortBy === "latest") return b.seasonNumber - a.seasonNumber;
+    if (sortBy === "oldest") return a.seasonNumber - b.seasonNumber;
 
     const aVal = getMetricValue(a, metric, dataType);
-
     const bVal = getMetricValue(b, metric, dataType);
 
     return sortBy === "highest" ? bVal - aVal : aVal - bVal;
   });
 
-  /*
-   * Keep the chart tall enough to comfortably display
-   * each season.
-   */
-  const chartHeight = Math.max(200, data.length * 50);
-
-  /*
-   * The Y-axis already reserves space for the season
-   * labels, so we don't need a large left chart margin.
-   *
-   * On smaller screens, reduce the label width so the
-   * actual bars get more horizontal space.
-   */
   const isMobile = chartWidth < 640;
-
-  const yAxisWidth = isMobile ? 115 : 140;
-
-  const chartRightMargin = isMobile ? 70 : 90;
+  const chartHeight = Math.max(200, data.length * (isMobile ? 56 : 50));
+  // Phones show just "S52", which frees most of the width for bars
+  const yAxisWidth = isMobile ? 40 : 140;
+  const chartRightMargin = isMobile ? 64 : 90;
 
   return (
-    <div className="bg-secondary/80 backdrop-blur-sm border border-[#2C2C2A] p-6 rounded-lg">
+    <div className="bg-secondary/80 backdrop-blur-sm border border-[#2C2C2A] p-4 sm:p-6 rounded-lg">
       {/* Header with Controls */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
-        {/* Left: Title and Subtitle */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-4 sm:mb-6 gap-4">
         <div>
           <h3 className="font-heading text-h3 text-tertiary font-bold">
             Stats Per Season
           </h3>
-
           <p className="stat-label mt-2">{getSubtitle(metric, dataType)}</p>
         </div>
 
-        {/* Controls */}
-        <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
-          {/* Metric Buttons */}
-          <div className="flex gap-2 flex-wrap">
-            {["screenTime", "segments", "powerRanking"].map((m) => (
+        {/* Phones: two full-width rows. Larger screens: inline. */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 sm:flex gap-2">
+            {METRICS.map(({ value, label, short }) => (
               <button
-                key={m}
-                onClick={() => setMetric(m as MetricType)}
-                className={`px-3 py-2 rounded-sm font-mono text-xs uppercase transition-colors whitespace-nowrap ${
-                  metric === m
-                    ? "bg-primary text-neutral font-bold"
-                    : "bg-neutral border border-secondary text-tertiary hover:border-primary"
-                }`}
+                key={value}
+                onClick={() => setMetric(value)}
+                aria-pressed={metric === value}
+                className={toggleClass(metric === value)}
               >
-                {m === "screenTime"
-                  ? "Screen Time"
-                  : m === "segments"
-                    ? "Segment Count"
-                    : "Power Ranking"}
+                <span className="sm:hidden">{short}</span>
+                <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
           </div>
 
-          {/* Data Type Buttons */}
-          <div className="flex gap-2">
-            {["totals", "averages"].map((dt) => (
-              <button
-                key={dt}
-                onClick={() => setDataType(dt as DataType)}
-                className={`px-3 py-2 rounded-sm font-mono text-xs uppercase transition-colors ${
-                  dataType === dt
-                    ? "bg-primary text-neutral font-bold"
-                    : "bg-neutral border border-secondary text-tertiary hover:border-primary"
-                }`}
-              >
-                {dt === "totals" ? "Totals" : "Averages"}
-              </button>
-            ))}
-          </div>
+          {/* "contents" lets these join the parent row on larger screens */}
+          <div className="grid grid-cols-3 gap-2 sm:contents">
+            <div className="col-span-2 grid grid-cols-2 sm:flex gap-2">
+              {DATA_TYPES.map(({ value, label }) => (
+                <button
+                  key={value}
+                  onClick={() => setDataType(value)}
+                  aria-pressed={dataType === value}
+                  className={toggleClass(dataType === value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-          {/* Sort Dropdown */}
-          <Select
-            aria-label="Sort seasons"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortType)}
-          >
-            <option value="latest">Latest</option>
-            <option value="oldest">Oldest</option>
-            <option value="highest">Highest</option>
-            <option value="lowest">Lowest</option>
-          </Select>
+            <Select
+              aria-label="Sort seasons"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortType)}
+              wrapperClassName="min-w-0"
+              className="h-full max-sm:!pl-3 max-sm:!pr-8"
+            >
+              <option value="latest">Latest</option>
+              <option value="oldest">Oldest</option>
+              <option value="highest">Highest</option>
+              <option value="lowest">Lowest</option>
+            </Select>
+          </div>
         </div>
       </div>
 
@@ -291,12 +249,7 @@ export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
           height={chartHeight}
           data={sortedData}
           layout="vertical"
-          margin={{
-            top: 10,
-            right: chartRightMargin,
-            left: 0,
-            bottom: 10,
-          }}
+          margin={{ top: 10, right: chartRightMargin, left: 0, bottom: 10 }}
         >
           <CartesianGrid
             strokeDasharray="3 3"
@@ -308,51 +261,42 @@ export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
 
           <YAxis
             dataKey={(entry) =>
-              `S${entry.seasonNumber} (${entry.yearStarted}-${entry.yearEnded})`
+              isMobile
+                ? `S${entry.seasonNumber}`
+                : `S${entry.seasonNumber} (${entry.yearStarted}-${entry.yearEnded})`
             }
             type="category"
             stroke="#B4B2A9"
             width={yAxisWidth}
-            tick={{
-              fontSize: isMobile ? 11 : 12,
-            }}
+            tick={{ fontSize: 12 }}
           />
 
           <Tooltip
             content={<CustomTooltip metric={metric} dataType={dataType} />}
-            cursor={{
-              fill: "rgba(255, 210, 0, 0.1)",
-            }}
+            cursor={{ fill: "rgba(255, 210, 0, 0.1)" }}
           />
 
           <Bar
             dataKey={(entry) => getMetricValue(entry, metric, dataType)}
             radius={[0, 6, 6, 0]}
+            maxBarSize={40}
             label={(props) => {
-              const { x, y, width, value, index } = props;
+              const { x, y, width, height, value } = props;
 
               if (
-                index === undefined ||
                 typeof x !== "number" ||
                 typeof y !== "number" ||
                 typeof width !== "number" ||
+                typeof height !== "number" ||
                 typeof value !== "number"
               ) {
                 return null;
               }
 
-              const entry = sortedData[index];
-
-              if (!entry) {
-                return null;
-              }
-
-              const formattedValue = formatValue(value, metric, dataType);
-
               return (
                 <text
                   x={x + width + 8}
-                  y={y + 12}
+                  y={y + height / 2}
                   fill="#FFD200"
                   fontSize={12}
                   fontWeight="bold"
@@ -360,7 +304,7 @@ export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
                   textAnchor="start"
                   dominantBaseline="middle"
                 >
-                  {formattedValue}
+                  {formatValue(value, metric, dataType)}
                 </text>
               );
             }}
