@@ -7,6 +7,8 @@ import { HeroSection } from "@/src/components/episode/HeroSection";
 import { LfnyBadge } from "@/src/components/episode/LiveFromNewYorkBadge";
 import { PerformanceAnalyticsSection } from "@/src/components/episode/PerformanceAnalyticsSection";
 
+export const revalidate = 3600; // refresh at most once an hour
+
 interface Props {
   params: Promise<{
     seasonNumber: string;
@@ -32,7 +34,6 @@ export default async function EpisodePage({ params }: Props) {
   const seasonNum = parseInt(seasonNumber, 10);
   const episodeNum = parseInt(ep, 10);
 
-  // Validate parsed values
   if (isNaN(seasonNum) || isNaN(episodeNum)) {
     notFound();
   }
@@ -44,7 +45,6 @@ export default async function EpisodePage({ params }: Props) {
       season: { seasonNumber: seasonNum },
     },
     include: {
-      season: true,
       performances: {
         include: { castMember: true },
         orderBy: { screenTimeSeconds: "desc" },
@@ -56,6 +56,12 @@ export default async function EpisodePage({ params }: Props) {
   if (!episode) {
     notFound();
   }
+
+  // Only link to a next episode that exists in the database
+  const nextEpisode = await prisma.episode.findFirst({
+    where: { seasonId: episode.seasonId, episodeNumber: episodeNum + 1 },
+    select: { id: true },
+  });
 
   // Get LFNY cast with full details
   const lfnyCastMembers = episode.liveFromNewYork?.castMemberIds
@@ -87,57 +93,65 @@ export default async function EpisodePage({ params }: Props) {
   }));
 
   return (
-    <>
-      <div className="w-full bg-neutral">
-        {/* Hero Section */}
-        <div className="px-4 md:px-8 py-8">
-          <div className="max-w-6xl mx-auto">
-            <HeroSection
-              images={episode.imageUrls || []}
-              season={seasonNum}
-              episode={episodeNum}
-              airDate={new Date(episode.airDate)}
-              host={episode.host || "TBD"}
-              musicalGuest={episode.musicalGuest || "TBD"}
-              liveFromNewYorkCast={[]}
-            />
-          </div>
+    <div className="w-full bg-neutral">
+      {/* Hero Section */}
+      <div className="px-4 md:px-8 py-8">
+        <div className="max-w-6xl mx-auto">
+          <Link
+            href={`/seasons/${seasonNum}`}
+            className="group mb-4 inline-flex items-center gap-2 rounded-full border border-[#2C2C2A] px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#A09E99] hover:border-primary hover:text-primary transition-colors"
+          >
+            <span className="text-primary transition-transform group-hover:-translate-x-1">
+              ←
+            </span>
+            Season {seasonNum}
+          </Link>
+
+          <HeroSection
+            images={episode.imageUrls || []}
+            season={seasonNum}
+            episode={episodeNum}
+            airDate={new Date(episode.airDate)}
+            host={episode.host || "TBD"}
+            musicalGuest={episode.musicalGuest || "TBD"}
+            liveFromNewYorkCast={[]}
+          />
         </div>
+      </div>
 
-        {/* Main Content Container */}
-        <div className="px-4 md:px-8 py-4">
-          <div className="max-w-6xl mx-auto">
-            {/* Live From New York Section */}
-            <LfnyBadge liveFromNewYorkCast={lfnyCastMembers} />
+      {/* Main Content Container */}
+      <div className="px-4 md:px-8 py-4">
+        <div className="max-w-6xl mx-auto">
+          {/* Live From New York Section */}
+          <LfnyBadge liveFromNewYorkCast={lfnyCastMembers} />
 
-            {/* Performance Analytics Section */}
-            <PerformanceAnalyticsSection data={performanceData} />
+          {/* Performance Analytics Section */}
+          <PerformanceAnalyticsSection data={performanceData} />
 
-            {/* Navigation */}
-            <div className="flex justify-between items-center pt-8 border-t border-[#2C2C2A]">
-              {episodeNum > 1 ? (
-                <Link href={`/seasons/${seasonNum}/episodes/${episodeNum - 1}`}>
-                  <Button variant="outline" size="md">
-                    ← Previous episode
-                  </Button>
-                </Link>
-              ) : (
-                <div />
-              )}
+          {/* Navigation */}
+          <div className="flex justify-between items-center pt-8 border-t border-[#2C2C2A]">
+            {episodeNum > 1 ? (
+              <Link href={`/seasons/${seasonNum}/episodes/${episodeNum - 1}`}>
+                <Button variant="outline" size="md">
+                  ← Previous episode
+                </Button>
+              </Link>
+            ) : (
+              <div />
+            )}
 
-              {episodeNum < (episode.season?.numEpisodes || 16) ? (
-                <Link href={`/seasons/${seasonNum}/episodes/${episodeNum + 1}`}>
-                  <Button variant="outline" size="md">
-                    Next episode →
-                  </Button>
-                </Link>
-              ) : (
-                <div />
-              )}
-            </div>
+            {nextEpisode ? (
+              <Link href={`/seasons/${seasonNum}/episodes/${episodeNum + 1}`}>
+                <Button variant="outline" size="md">
+                  Next episode →
+                </Button>
+              </Link>
+            ) : (
+              <div />
+            )}
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -33,7 +33,7 @@ export function HeroSection({
 }: HeroSectionProps) {
   return (
     <div
-      className={`relative w-full md:h-screen overflow-hidden rounded-lg ${className}`}
+      className={`relative w-full md:aspect-video overflow-hidden rounded-lg ${className}`}
     >
       {/* Phones: its own 16:9 block. md and up: fills the hero. */}
       <div className="relative aspect-video md:aspect-auto md:absolute md:inset-0">
