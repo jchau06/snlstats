@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   BarChart,
   Bar,
@@ -8,10 +8,10 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Cell,
 } from "recharts";
 import { Select } from "@/src/components/ui/Select";
+import { getAxisTicks, formatTick } from "@/src/lib/chartAxis";
 
 interface CastPerformanceData {
   id: string;
@@ -24,96 +24,74 @@ interface CastPerformanceData {
   status: string;
 }
 
+type Metric = "screenTime" | "sketchCount" | "powerRanking";
+
 interface PerformanceBarChartProps {
   data: CastPerformanceData[];
-  metric: "screenTime" | "sketchCount" | "powerRanking";
+  metric: Metric;
   backgroundImage?: string;
   className?: string;
 }
 
 type SortOption = "highest" | "lowest" | "alphabetical";
 
-// Format time for display on bars
-const formatTimeLabel = (seconds: number): string => {
-  const minutes = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${minutes}:${String(secs).padStart(2, "0")}`;
+const METRICS = {
+  screenTime: { title: "Screen Time:", axis: "Screen time" },
+  sketchCount: { title: "Appearances:", axis: "Appearances" },
+  powerRanking: { title: "Power Ranking:", axis: "Power ranking score" },
 };
 
-// Responsive helper functions
-const getChartMargin = () => {
-  if (typeof window === "undefined") {
-    return { top: 10, right: 140, left: 170, bottom: 10 };
+const formatValue = (value: number, metric: Metric): string => {
+  if (metric === "screenTime") {
+    return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
   }
-
-  const width = window.innerWidth;
-
-  if (width < 640) {
-    // Mobile: sm breakpoint
-    return { top: 10, right: 10, left: 10, bottom: 10 };
-  } else if (width < 768) {
-    // Tablet: md breakpoint
-    return { top: 10, right: 50, left: 50, bottom: 10 };
-  } else {
-    // Desktop: lg and up
-    return { top: 10, right: 80, left: 80, bottom: 10 };
-  }
+  if (metric === "sketchCount") return String(Math.round(value));
+  return value.toFixed(2);
 };
 
-const getYAxisWidth = () => {
-  if (typeof window === "undefined") return 160;
-
-  const width = window.innerWidth;
-
-  if (width < 640) return 80;
-  if (width < 768) return 110;
-  return 160;
+const getMetricValue = (member: CastPerformanceData, metric: Metric) => {
+  if (metric === "screenTime") return member.screenTimeSeconds;
+  if (metric === "sketchCount") return member.sketchCount;
+  return Number(member.powerRanking);
 };
 
-const getYAxisFontSize = () => {
-  if (typeof window === "undefined") return 12;
-
-  const width = window.innerWidth;
-
-  if (width < 640) return 10;
-  if (width < 768) return 11;
-  return 12;
+// Red (0) -> Yellow (0.5) -> Green (1)
+const getBarColor = (t: number): string => {
+  const [from, to, ratio] =
+    t < 0.5
+      ? [[239, 68, 68], [255, 210, 0], t * 2]
+      : [[255, 210, 0], [34, 197, 94], (t - 0.5) * 2];
+  const [r, g, b] = (from as number[]).map((c, i) =>
+    Math.round(c + ((to as number[])[i] - c) * (ratio as number)),
+  );
+  return `rgb(${r}, ${g}, ${b})`;
 };
 
-const getLabelFontSize = () => {
-  if (typeof window === "undefined") return 12;
-
-  const width = window.innerWidth;
-
-  if (width < 640) return 9;
-  if (width < 768) return 10;
-  return 12;
-};
+interface ChartRow {
+  name: string;
+  value: number;
+  absent: boolean;
+  fill: string;
+}
 
 interface CustomTooltipProps {
   active?: boolean;
-  payload?: Array<{ payload: { name: string; value: number } }>;
-  metric?: "screenTime" | "sketchCount" | "powerRanking";
+  payload?: Array<{ payload: ChartRow }>;
+  metric: Metric;
 }
 
-// Move CustomTooltip outside component to avoid recreation
 const CustomTooltip = ({ active, payload, metric }: CustomTooltipProps) => {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    let displayValue: string | number = data.value;
+  if (!active || !payload?.length) return null;
+  const row = payload[0].payload;
 
-    if (metric === "screenTime") {
-      displayValue = formatTimeLabel(data.value);
-    }
-
-    return (
-      <div className="bg-secondary border border-primary p-3 rounded-lg">
-        <p className="font-sans font-semibold text-tertiary">{data.name}</p>
-        <p className="font-mono text-primary font-bold">{displayValue}</p>
-      </div>
-    );
-  }
-  return null;
+  return (
+    <div className="bg-secondary border border-primary p-3 rounded-lg">
+      <p className="font-sans font-semibold text-tertiary">{row.name}</p>
+      <p className="font-mono text-primary font-bold">
+        {row.absent ? "Absent" : formatValue(row.value, metric)}
+      </p>
+    </div>
+  );
 };
 
 export function PerformanceBarChart({
@@ -124,145 +102,89 @@ export function PerformanceBarChart({
 }: PerformanceBarChartProps) {
   const [sortBy, setSortBy] = useState<SortOption>("highest");
   const [showAll, setShowAll] = useState(false);
-  const [, setWindowWidth] = useState(
-    typeof window !== "undefined" ? window.innerWidth : 1024,
-  );
 
-  // Listen for window resize to trigger responsive updates
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
   useEffect(() => {
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const element = containerRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(entry.contentRect.width),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
-  // Filter out absent cast members
-  const presentCastMembers = data.filter((m) => m.status === "present");
+  const presentValues = data
+    .filter((m) => m.status !== "absent")
+    .map((m) => getMetricValue(m, metric));
+  const minVal = Math.min(...presentValues);
+  const maxVal = Math.max(...presentValues, 0);
 
-  const getMetricLabel = () => {
-    switch (metric) {
-      case "screenTime":
-        return "Screen Time:";
-      case "sketchCount":
-        return "Appearances:";
-      case "powerRanking":
-        return "Power Ranking:";
-    }
-  };
+  const rows: ChartRow[] = data.map((member) => {
+    const absent = member.status === "absent";
+    const value = absent ? 0 : getMetricValue(member, metric);
+    const t = maxVal === minVal ? 0 : (value - minVal) / (maxVal - minVal);
 
-  // Sort and limit data - move getMetricValue inside useMemo
-  const chartData = useMemo(() => {
-    // Define getMetricValue inside useMemo
-    const getMetricValue = (member: CastPerformanceData) => {
-      switch (metric) {
-        case "screenTime":
-          return member.screenTimeSeconds;
-        case "sketchCount":
-          return member.sketchCount;
-        case "powerRanking":
-          return Number(member.powerRanking);
-      }
+    return {
+      name: member.name,
+      value,
+      absent,
+      fill: absent ? "transparent" : getBarColor(t),
     };
+  });
 
-    // Get color based on absolute performance with smooth gradient
-    // Red (0) → Yellow (0.5) → Green (1)
-    const getBarColor = (value: number, minVal: number, maxVal: number) => {
-      const range = maxVal - minVal;
-      const normalized = range === 0 ? 0 : (value - minVal) / range; // 0 to 1
-
-      if (normalized < 0.5) {
-        // Red to Yellow: interpolate between #EF4444 and #FFD200
-        const t = normalized * 2; // 0 to 1 within red-yellow range
-        const r = Math.round(239 + (255 - 239) * t); // 239 to 255
-        const g = Math.round(68 + (210 - 68) * t); // 68 to 210
-        const b = Math.round(68 + (0 - 68) * t); // 68 to 0
-        return `rgb(${r}, ${g}, ${b})`;
-      } else {
-        // Yellow to Green: interpolate between #FFD200 and #22C55E
-        const t = (normalized - 0.5) * 2; // 0 to 1 within yellow-green range
-        const r = Math.round(255 + (34 - 255) * t); // 255 to 34
-        const g = Math.round(210 + (197 - 210) * t); // 210 to 197
-        const b = Math.round(0 + (94 - 0) * t); // 0 to 94
-        return `rgb(${r}, ${g}, ${b})`;
-      }
-    };
-
-    const sorted = [...presentCastMembers];
-
-    if (sortBy === "highest") {
-      sorted.sort((a, b) => getMetricValue(b) - getMetricValue(a));
-    } else if (sortBy === "lowest") {
-      sorted.sort((a, b) => getMetricValue(a) - getMetricValue(b));
-    } else {
-      sorted.sort((a, b) => a.name.localeCompare(b.name));
-    }
-
-    // Log for debugging
-    if (process.env.NODE_ENV === "development") {
-      console.log(
-        "Sorted data:",
-        sorted.map((m) => ({ name: m.name, value: getMetricValue(m) })),
-      );
-    }
-
-    // Calculate min/max from ALL present members (not just visible ones)
-    const allValues = presentCastMembers.map((m) => getMetricValue(m));
-    const minVal = Math.min(...allValues);
-    const maxVal = Math.max(...allValues);
-
-    const displayData = (showAll ? sorted : sorted.slice(0, 5)).map(
-      (member) => ({
-        name: member.name,
-        slug: member.slug,
-        headshot: member.headshot,
-        value: getMetricValue(member),
-        fullValue: member,
-      }),
+  rows.sort((a, b) => {
+    if (sortBy === "alphabetical") return a.name.localeCompare(b.name);
+    // Absent counts as the lowest: last for highest, first for lowest
+    const byPresence = Number(a.absent) - Number(b.absent);
+    const diff = byPresence || b.value - a.value;
+    return (
+      (sortBy === "highest" ? diff : -diff) || a.name.localeCompare(b.name)
     );
+  });
 
-    // Ensure we have data
-    if (displayData.length === 0) {
-      return [];
-    }
+  // Top five is present cast only; "See All" includes everyone
+  const chartData = showAll ? rows : rows.filter((r) => !r.absent).slice(0, 5);
+  const canExpand = data.length > 5;
 
-    // Add fill color to each data point based on absolute scale
-    return displayData.map((d) => ({
-      ...d,
-      fill: getBarColor(d.value, minVal, maxVal),
-    }));
-  }, [metric, sortBy, showAll, presentCastMembers]);
+  const isMobile = width < 640;
+  const ticks = getAxisTicks(
+    maxVal,
+    isMobile ? 3 : 6,
+    metric === "screenTime",
+    metric === "sketchCount",
+  );
+  const chartHeight = Math.max(
+    400,
+    chartData.length * (isMobile ? 32 : 40) + 60,
+  );
+
+  const buttonClass =
+    "bg-primary text-neutral px-4 py-2 rounded-sm font-sans text-sm font-semibold hover:bg-tertiary transition-colors whitespace-nowrap";
 
   return (
     <div
-      className={`relative rounded-lg overflow-hidden ${className}`}
+      className={`relative rounded-lg overflow-hidden bg-cover bg-center ${className}`}
       style={{
         backgroundImage: backgroundImage
           ? `url(${backgroundImage})`
           : undefined,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
       }}
     >
-      {/* Background Overlay */}
-      {backgroundImage && (
-        <div className="absolute inset-0 bg-black/40 -z-10" />
-      )}
-
-      <div className="relative bg-secondary/80 backdrop-blur-sm border border-[#2C2C2A] p-6 rounded-lg">
+      <div className="relative bg-secondary/80 backdrop-blur-sm border border-[#2C2C2A] p-4 sm:p-6 rounded-lg">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
           <div>
             <h3 className="font-subheading text-h4 text-tertiary font-bold">
-              {getMetricLabel()}
+              {METRICS[metric].title}
             </h3>
             <p className="stat-label mt-1">
               {showAll ? "All" : "Top five"} cast members:
             </p>
           </div>
 
-          {/* Controls */}
           <div className="flex flex-col sm:flex-row gap-3">
             <Select
               aria-label="Sort cast members"
@@ -275,10 +197,10 @@ export function PerformanceBarChart({
               <option value="alphabetical">A-Z</option>
             </Select>
 
-            {presentCastMembers.length > 5 && (
+            {canExpand && (
               <button
                 onClick={() => setShowAll(!showAll)}
-                className="bg-primary text-neutral px-4 py-2 rounded-sm font-sans text-sm font-semibold hover:bg-tertiary transition-colors whitespace-nowrap"
+                className={buttonClass}
               >
                 {showAll ? "Show Top 5" : "See All"}
               </button>
@@ -287,42 +209,50 @@ export function PerformanceBarChart({
         </div>
 
         {/* Chart */}
-        <div
-          className="w-full"
-          style={{
-            height: `${Math.max(
-              400,
-              chartData.length *
-                (typeof window !== "undefined" && window.innerWidth < 640
-                  ? 30
-                  : 40),
-            )}px`,
-          }}
-        >
-          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        <div ref={containerRef} className="w-full min-w-0 overflow-hidden">
+          {width > 0 && (
             <BarChart
+              width={width}
+              height={chartHeight}
               data={chartData}
               layout="vertical"
-              margin={getChartMargin()}
-              key={`${metric}-${chartData.length}`}
+              margin={{
+                top: 10,
+                right: isMobile ? 52 : 80,
+                left: 0,
+                bottom: 10,
+              }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke="#2C2C2A"
-                vertical={false}
+                horizontal={false}
               />
               <XAxis
                 type="number"
-                stroke="#2C2C2A"
-                tick={false}
-                axisLine={false}
+                height={44}
+                stroke="#B4B2A9"
+                domain={[0, ticks[ticks.length - 1]]}
+                ticks={ticks}
+                interval={0}
+                tickFormatter={(value: number) =>
+                  formatTick(value, metric === "screenTime")
+                }
+                tick={{ fontSize: 11 }}
+                label={{
+                  value: METRICS[metric].axis,
+                  position: "insideBottom",
+                  fill: "#8A8885",
+                  fontSize: 12,
+                }}
               />
               <YAxis
                 dataKey="name"
                 type="category"
                 stroke="#B4B2A9"
-                width={getYAxisWidth()}
-                tick={{ fontSize: getYAxisFontSize() }}
+                width={isMobile ? 90 : 160}
+                interval={0}
+                tick={{ fontSize: isMobile ? 10 : 12 }}
               />
               <Tooltip
                 content={<CustomTooltip metric={metric} />}
@@ -331,54 +261,46 @@ export function PerformanceBarChart({
               <Bar
                 dataKey="value"
                 radius={[0, 8, 8, 0]}
+                // Keeps zero-value (absent) rows as bars, so label indexes stay aligned
+                minPointSize={1}
                 label={(props) => {
-                  const { x, y, width, value } = props;
+                  const { x, y, width, height, index } = props;
+                  const row = chartData[index as number];
 
                   if (
+                    !row ||
                     typeof x !== "number" ||
                     typeof y !== "number" ||
                     typeof width !== "number" ||
-                    typeof value !== "number"
+                    typeof height !== "number"
                   ) {
                     return null;
-                  }
-
-                  let displayValue = String(value);
-
-                  if (metric === "screenTime") {
-                    displayValue = formatTimeLabel(value);
-                  } else if (metric === "sketchCount") {
-                    displayValue = String(Math.round(value));
-                  } else if (metric === "powerRanking") {
-                    displayValue = Number(value).toFixed(2);
                   }
 
                   return (
                     <text
                       x={x + width + 8}
-                      y={y + 12}
-                      fill="#FFD200"
-                      fontSize={getLabelFontSize()}
+                      y={y + height / 2}
+                      fill={row.absent ? "#8A8885" : "#FFD200"}
+                      fontSize={isMobile ? 10 : 12}
                       fontWeight="bold"
                       fontFamily="monospace"
-                      textAnchor="start"
                       dominantBaseline="middle"
                     >
-                      {displayValue}
+                      {row.absent ? "Absent" : formatValue(row.value, metric)}
                     </text>
                   );
                 }}
               >
-                {chartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.fill} />
+                {chartData.map((row) => (
+                  <Cell key={row.name} fill={row.fill} />
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          )}
         </div>
 
-        {/* Footer */}
-        {presentCastMembers.length > 5 && (
+        {canExpand && (
           <div className="mt-4 text-center">
             <button
               onClick={() => setShowAll(!showAll)}
@@ -386,7 +308,7 @@ export function PerformanceBarChart({
             >
               {showAll
                 ? "Collapse to Top 5"
-                : `View All ${presentCastMembers.length} Cast Members`}
+                : `View All ${data.length} Cast Members`}
             </button>
           </div>
         )}

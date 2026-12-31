@@ -1,11 +1,11 @@
 // src/components/episode/PerformanceAnalyticsSection.tsx
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { Section } from '@/src/components/ui/Section';
-import { PerformanceMetricToggle } from './PerformanceMetricToggle';
-import { PerformanceBarChart } from './PerformanceBarChart';
-import { DetailedStatsTable } from './DetailedStatsTable';
+import React, { useState } from "react";
+import { Section } from "@/src/components/ui/Section";
+import { PerformanceMetricToggle } from "./PerformanceMetricToggle";
+import { PerformanceBarChart } from "./PerformanceBarChart";
+import { DetailedStatsTable } from "./DetailedStatsTable";
 
 interface CastPerformanceData {
   id: string;
@@ -20,16 +20,20 @@ interface CastPerformanceData {
 
 interface PerformanceAnalyticsSectionProps {
   data: CastPerformanceData[];
+  seasonNumber?: number;
+  episodeNumber?: number;
   backgroundImage?: string;
 }
 
-type Metric = 'screenTime' | 'sketchCount' | 'powerRanking';
+type Metric = "screenTime" | "sketchCount" | "powerRanking";
 
 export function PerformanceAnalyticsSection({
   data,
+  seasonNumber,
+  episodeNumber,
   backgroundImage,
 }: PerformanceAnalyticsSectionProps) {
-  const [selectedMetric, setSelectedMetric] = useState<Metric>('screenTime');
+  const [selectedMetric, setSelectedMetric] = useState<Metric>("screenTime");
 
   return (
     <Section
@@ -56,6 +60,8 @@ export function PerformanceAnalyticsSection({
       {/* Detailed Stats Table */}
       <DetailedStatsTable
         data={data}
+        seasonNumber={seasonNumber}
+        episodeNumber={episodeNumber}
         backgroundImage={backgroundImage}
       />
     </Section>
