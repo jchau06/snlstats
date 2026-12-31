@@ -33,20 +33,21 @@ export function HeroSection({
 }: HeroSectionProps) {
   return (
     <div
-      className={`relative w-full aspect-video md:aspect-auto md:h-screen overflow-hidden rounded-lg ${className}`}
+      className={`relative w-full md:h-screen overflow-hidden rounded-lg ${className}`}
     >
-      {/* Image Carousel - Full Coverage */}
-      <ImageCarousel
-        images={images}
-        alt={`SNL S${season}E${episode}`}
-        className="absolute inset-0 w-full h-full"
-      />
+      {/* Phones: its own 16:9 block. md and up: fills the hero. */}
+      <div className="relative aspect-video md:aspect-auto md:absolute md:inset-0">
+        <ImageCarousel
+          images={images}
+          alt={`SNL S${season}E${episode}`}
+          className="absolute inset-0 w-full h-full"
+        />
+      </div>
 
-      {/* Dark Gradient Overlay - Ensures text readability */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10 pointer-events-none" />
+      {/* Only needed where text sits on the image */}
+      <div className="hidden md:block absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10 pointer-events-none" />
 
-      {/* Episode Header Overlay */}
-      <div className="absolute inset-0 flex flex-col justify-end">
+      <div className="md:absolute md:inset-0 flex flex-col justify-end pointer-events-none">
         <EpisodeHeader
           season={season}
           episode={episode}
