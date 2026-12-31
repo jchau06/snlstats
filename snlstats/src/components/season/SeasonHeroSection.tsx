@@ -10,6 +10,7 @@ interface SeasonHeroSectionProps {
   numCastMembers: number;
   avgViewership?: string;
   heroImageUrl: string;
+  isLive?: boolean;
   className?: string;
 }
 
@@ -21,65 +22,59 @@ export function SeasonHeroSection({
   numCastMembers,
   avgViewership,
   heroImageUrl,
+  isLive = false,
   className = "",
 }: SeasonHeroSectionProps) {
+  const stats = [
+    { label: "Episodes", value: numEpisodes },
+    { label: "Cast Members", value: numCastMembers },
+    ...(avgViewership
+      ? [{ label: "Avg Viewership", value: avgViewership }]
+      : []),
+  ];
+
   return (
     <div
-      className={`relative w-full aspect-video md:aspect-auto md:h-[32rem] overflow-hidden rounded-lg ${className}`}
-      style={{
-        backgroundImage: `url(${heroImageUrl})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      }}
+      className={`relative w-full min-h-[18rem] md:h-[32rem] overflow-hidden rounded-lg bg-cover bg-center ${className}`}
+      style={{ backgroundImage: `url(${heroImageUrl})` }}
     >
-      {/* Dark Gradient Overlay - Ensures text readability */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10 pointer-events-none" />
+      {/* Darkens only the lower half and left corner, keeping faces clear */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-tr from-black/70 via-transparent to-transparent pointer-events-none" />
 
-      {/* Content Overlay */}
-      <div className="absolute inset-0 flex flex-col justify-end z-20">
-        <div className="px-3 pb-4 sm:px-6 sm:pb-6 md:px-8 md:pb-8 lg:px-12 lg:pb-12">
-          {/* Live Season Badge */}
-          <div className="mb-3 sm:mb-4 md:mb-6 flex items-center gap-2">
-            <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-primary rounded-full" />
-            <span className="stat-label text-xs sm:text-xs md:text-sm uppercase font-mono">
-              LIVE SEASON
+      <div className="absolute inset-0 flex flex-col items-start justify-end p-4 sm:p-6 lg:p-10">
+        {isLive && (
+          <div className="mb-3 flex items-center gap-2 rounded-full border border-primary/60 bg-black/70 px-3 py-1.5 backdrop-blur-sm">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-40 animate-ping motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+            </span>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+              Live Season
             </span>
           </div>
+        )}
 
-          {/* Title */}
-          <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-tertiary mb-2 sm:mb-3 md:mb-4 leading-tight">
-            SEASON {seasonNumber}
-          </h1>
+        <h1 className="font-heading text-4xl sm:text-5xl lg:text-7xl font-bold uppercase leading-none text-white">
+          Season <span className="text-primary">{seasonNumber}</span>
+        </h1>
 
-          {/* Year Range */}
-          <p className="text-[#B4B2A9] text-sm sm:text-base md:text-lg mb-4 sm:mb-6 md:mb-8">
-            {yearStarted} - {yearEnded}
-          </p>
+        <p className="mt-2 font-mono text-xs sm:text-sm tracking-[0.18em] text-white/70">
+          {yearStarted} – {yearEnded}
+        </p>
 
-          {/* Stats Row */}
-          <div className="flex flex-wrap gap-4 sm:gap-6 md:gap-8 text-[10px] sm:text-xs md:text-sm">
-            <div>
-              <p className="stat-label uppercase mb-1">Episodes</p>
-              <p className="font-mono font-bold text-tertiary">{numEpisodes}</p>
+        <dl className="mt-4 flex flex-wrap divide-x divide-white/20 border-t border-white/20 pt-3">
+          {stats.map(({ label, value }) => (
+            <div key={label} className="px-4 sm:px-6 first:pl-0">
+              <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/60">
+                {label}
+              </dt>
+              <dd className="font-mono text-xl sm:text-2xl font-bold text-white">
+                {value}
+              </dd>
             </div>
-
-            <div>
-              <p className="stat-label uppercase mb-1">Cast Members</p>
-              <p className="font-mono font-bold text-tertiary">
-                {numCastMembers}
-              </p>
-            </div>
-
-            {avgViewership && (
-              <div>
-                <p className="stat-label uppercase mb-1">Avg Viewership</p>
-                <p className="font-mono font-bold text-tertiary">
-                  {avgViewership}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
+          ))}
+        </dl>
       </div>
     </div>
   );

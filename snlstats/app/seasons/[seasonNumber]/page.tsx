@@ -6,6 +6,8 @@ import { EpisodeGrid } from "@/src/components/ui/EpisodeGrid";
 import { SeasonCastGrid } from "@/src/components/season/SeasonCastGrid";
 import { SeasonStatsTable } from "@/src/components/season/SeasonStatsTable";
 
+export const revalidate = 3600; // refresh at most once an hour
+
 interface Props {
   params: Promise<{
     seasonNumber: string;
@@ -25,7 +27,6 @@ export default async function SeasonPage({ params }: Props) {
 
   const seasonNum = parseInt(seasonNumber, 10);
 
-  // Validate parsed value
   if (isNaN(seasonNum)) {
     notFound();
   }
@@ -59,10 +60,7 @@ export default async function SeasonPage({ params }: Props) {
             },
           },
         },
-        orderBy: [
-          { status: "asc" },
-          { castMember: { name: "asc" } },
-        ],
+        orderBy: [{ status: "asc" }, { castMember: { name: "asc" } }],
       },
       castMedia: {
         where: { imageType: "season-opening" },
@@ -73,6 +71,16 @@ export default async function SeasonPage({ params }: Props) {
   if (!season) {
     notFound();
   }
+
+  // The newest season in the database is the live one
+  const latestSeason = await prisma.season.findFirst({
+    orderBy: { seasonNumber: "desc" },
+    select: { seasonNumber: true },
+  });
+  const isLive = season.seasonNumber === latestSeason?.seasonNumber;
+
+  // Highest episode number on file, used by the stats range filters
+  const lastEpisodeNumber = season.episodes.at(-1)?.episodeNumber ?? 0;
 
   // Fetch all CastPerformance records for this season
   const performances = await prisma.castPerformance.findMany({
@@ -98,17 +106,7 @@ export default async function SeasonPage({ params }: Props) {
     },
   });
 
-  // Build LFNY count map
-  const lfnyCountMap: { [castMemberId: string]: number } = {};
-  season.episodes.forEach((ep) => {
-    if (ep.liveFromNewYork?.castMemberIds) {
-      ep.liveFromNewYork.castMemberIds.forEach((castMemberId) => {
-        lfnyCountMap[castMemberId] = (lfnyCountMap[castMemberId] || 0) + 1;
-      });
-    }
-  });
-
-  // Build LFNY count by episode for range filtering
+  // Build LFNY list by episode for range filtering
   const lfnyCountByEpisode: { [episodeNumber: number]: string[] } = {};
   season.episodes.forEach((ep) => {
     if (ep.liveFromNewYork?.castMemberIds) {
@@ -126,9 +124,8 @@ export default async function SeasonPage({ params }: Props) {
     screenTimeSeconds: perf.screenTimeSeconds || 0,
     sketchCount: perf.sketchCount || 0,
     powerRanking: Number(perf.powerRanking) || 0,
-    status: perf.status, // ADD THIS LINE
+    status: perf.status,
   }));
-
 
   // Transform episode data for EpisodeGrid
   const episodes = season.episodes.map((ep) => ({
@@ -158,9 +155,8 @@ export default async function SeasonPage({ params }: Props) {
       return a.castMember.name.localeCompare(b.castMember.name);
     })
     .map((sc) => {
-      // Find season-opening image for this cast member
       const seasonOpeningMedia = season.castMedia.find(
-        (media) => media.castMemberId === sc.castMember.id
+        (media) => media.castMemberId === sc.castMember.id,
       );
 
       return {
@@ -182,8 +178,9 @@ export default async function SeasonPage({ params }: Props) {
               seasonNumber={season.seasonNumber}
               yearStarted={season.yearStarted}
               yearEnded={season.yearEnded}
-              numEpisodes={season.numEpisodes}
+              numEpisodes={season.episodes.length}
               numCastMembers={season.castMembers.length}
+              isLive={isLive}
               heroImageUrl={
                 season.heroImageUrl ||
                 "https://wxvqsqaokhjefplzglgk.supabase.co/storage/v1/object/public/snl-season-media/placeholder.jpg"
@@ -219,7 +216,7 @@ export default async function SeasonPage({ params }: Props) {
               <SeasonStatsTable
                 performanceData={performanceData}
                 lfnyCountByEpisode={lfnyCountByEpisode}
-                totalEpisodes={season.numEpisodes}
+                totalEpisodes={lastEpisodeNumber}
               />
             </section>
           </div>
