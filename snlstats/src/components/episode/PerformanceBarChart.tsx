@@ -11,6 +11,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
+import { Select } from "@/src/components/ui/Select";
 
 interface CastPerformanceData {
   id: string;
@@ -124,7 +125,7 @@ export function PerformanceBarChart({
   const [sortBy, setSortBy] = useState<SortOption>("highest");
   const [showAll, setShowAll] = useState(false);
   const [, setWindowWidth] = useState(
-    typeof window !== "undefined" ? window.innerWidth : 1024
+    typeof window !== "undefined" ? window.innerWidth : 1024,
   );
 
   // Listen for window resize to trigger responsive updates
@@ -200,11 +201,14 @@ export function PerformanceBarChart({
 
     // Log for debugging
     if (process.env.NODE_ENV === "development") {
-      console.log("Sorted data:", sorted.map(m => ({ name: m.name, value: getMetricValue(m) })));
+      console.log(
+        "Sorted data:",
+        sorted.map((m) => ({ name: m.name, value: getMetricValue(m) })),
+      );
     }
 
     // Calculate min/max from ALL present members (not just visible ones)
-    const allValues = presentCastMembers.map(m => getMetricValue(m));
+    const allValues = presentCastMembers.map((m) => getMetricValue(m));
     const minVal = Math.min(...allValues);
     const maxVal = Math.max(...allValues);
 
@@ -260,22 +264,21 @@ export function PerformanceBarChart({
 
           {/* Controls */}
           <div className="flex flex-col sm:flex-row gap-3">
-            {/* Sort Dropdown */}
-            <select
+            <Select
+              aria-label="Sort cast members"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="bg-neutral border border-[#2C2C2A] text-tertiary px-3 py-2 rounded-lg font-sans font-semibold hover:border-primary transition-colors duration-base cursor-pointer"
+              className="h-full !font-sans !normal-case !text-sm !font-semibold"
             >
               <option value="highest">Highest First</option>
               <option value="lowest">Lowest First</option>
               <option value="alphabetical">A-Z</option>
-            </select>
+            </Select>
 
-            {/* See All Toggle */}
             {presentCastMembers.length > 5 && (
               <button
                 onClick={() => setShowAll(!showAll)}
-                className="bg-primary text-neutral px-4 py-2 rounded-lg font-sans font-semibold hover:bg-tertiary transition-colors duration-base"
+                className="bg-primary text-neutral px-4 py-2 rounded-sm font-sans text-sm font-semibold hover:bg-tertiary transition-colors whitespace-nowrap"
               >
                 {showAll ? "Show Top 5" : "See All"}
               </button>
@@ -289,7 +292,10 @@ export function PerformanceBarChart({
           style={{
             height: `${Math.max(
               400,
-              chartData.length * (typeof window !== "undefined" && window.innerWidth < 640 ? 30 : 40)
+              chartData.length *
+                (typeof window !== "undefined" && window.innerWidth < 640
+                  ? 30
+                  : 40),
             )}px`,
           }}
         >
@@ -300,8 +306,17 @@ export function PerformanceBarChart({
               margin={getChartMargin()}
               key={`${metric}-${chartData.length}`}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#2C2C2A" vertical={false} />
-              <XAxis type="number" stroke="#2C2C2A" tick={false} axisLine={false} />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="#2C2C2A"
+                vertical={false}
+              />
+              <XAxis
+                type="number"
+                stroke="#2C2C2A"
+                tick={false}
+                axisLine={false}
+              />
               <YAxis
                 dataKey="name"
                 type="category"

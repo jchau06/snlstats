@@ -26,6 +26,20 @@ export function EpisodeHeader({
     timeZone: "UTC", // keeps a date-only value from shifting back a day
   });
 
+  // Ignores the "TBD" placeholder so two unknowns never count as a match
+  const hostKey = host.trim().toLowerCase();
+  const isDoubleDuty =
+    !!hostKey &&
+    hostKey !== "tbd" &&
+    hostKey === musicalGuest.trim().toLowerCase();
+
+  const credits = isDoubleDuty
+    ? [["Host & Musical Guest", host]]
+    : [
+        ["Host", host],
+        ["Music", musicalGuest],
+      ];
+
   return (
     <div
       className={`relative z-20 px-1 pt-4 md:px-8 md:pt-0 md:pb-8 lg:px-12 lg:pb-12 ${className}`}
@@ -40,13 +54,12 @@ export function EpisodeHeader({
 
       {/* Phones: side by side. md and up: stacked. */}
       <dl className="grid grid-cols-2 gap-3 md:flex md:flex-col md:gap-4 lg:gap-6">
-        {[
-          ["Host", host],
-          ["Music", musicalGuest],
-        ].map(([label, name]) => (
+        {credits.map(([label, name]) => (
           <div
             key={label}
-            className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2 md:gap-3"
+            className={`flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2 md:gap-3 ${
+              isDoubleDuty ? "col-span-2" : ""
+            }`}
           >
             <dt className="stat-label uppercase text-xs md:text-sm lg:text-base whitespace-nowrap">
               {label}:
