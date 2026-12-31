@@ -95,11 +95,16 @@ export function SeasonBySeasonTable({
                 >
                   <td className="px-4 py-4">
                     <Link
-                      href={`/cast/${castMemberSlug}/${row.yearStarted}-${row.yearEnded}`}
-                      className="font-heading text-lg font-bold text-primary hover:text-tertiary transition-colors underline"
-                    >
-                      {row.yearStarted}-{row.yearEnded}
-                    </Link>
+  href={`/cast/${castMemberSlug}/${row.yearStarted}-${row.yearEnded}`}
+  className="group inline-flex flex-col whitespace-nowrap"
+>
+  <span className="font-heading text-lg font-bold leading-tight text-primary group-hover:text-tertiary transition-colors">
+    Season {row.seasonNumber}
+  </span>
+  <span className="font-mono text-[11px] text-white/50">
+    {row.yearStarted}–{row.yearEnded}
+  </span>
+</Link>
                   </td>
                   <td className="px-4 py-4 font-mono text-sm text-tertiary uppercase">
                     {row.role}
