@@ -1,8 +1,10 @@
 // src/components/cast/EpisodeStatsChartClient.tsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import { Select } from "@/src/components/ui/Select";
+import { getAxisTicks, formatTick } from "@/src/lib/chartAxis";
 
 interface EpisodeData {
   episodeNumber: number;
@@ -24,60 +26,51 @@ interface EpisodeStatsChartClientProps {
 type MetricType = "screenTime" | "segments" | "powerRanking";
 type SortType = "latest" | "oldest" | "highest" | "lowest";
 
+const METRICS: { value: MetricType; label: string; short: string }[] = [
+  { value: "powerRanking", label: "Power Ranking", short: "Power" },
+  { value: "screenTime", label: "Screen Time", short: "Time" },
+  { value: "segments", label: "Segment Count", short: "Segments" },
+];
+
+const AXIS_TITLES: Record<MetricType, string> = {
+  powerRanking: "Power ranking score",
+  screenTime: "Screen time",
+  segments: "Segment count",
+};
+
 const formatTimeLabel = (seconds: number): string => {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const secs = Math.round(seconds % 60);
 
-  if (hours > 0) {
-    return `${hours}H ${minutes}M`;
-  }
-
+  if (hours > 0) return `${hours}H ${minutes}M`;
   return `${minutes}M ${secs}S`;
 };
 
 const getMetricValue = (entry: EpisodeData, metric: MetricType): number => {
-  if (metric === "screenTime") {
-    return entry.screenTimeSeconds;
-  } else if (metric === "segments") {
-    return entry.segmentCount;
-  } else {
-    return entry.powerRanking;
-  }
+  if (metric === "screenTime") return entry.screenTimeSeconds;
+  if (metric === "segments") return entry.segmentCount;
+  return entry.powerRanking;
 };
 
 const formatValue = (value: number, metric: MetricType): string => {
-  if (metric === "screenTime") {
-    return formatTimeLabel(value);
-  } else if (metric === "segments") {
-    return Math.round(value).toString();
-  } else {
-    return value.toFixed(1);
-  }
+  if (metric === "screenTime") return formatTimeLabel(value);
+  if (metric === "segments") return Math.round(value).toString();
+  return value.toFixed(1);
 };
 
-// Smooth gradient color based on normalized value (0-1)
 // Red (0) -> Yellow (0.5) -> Green (1)
 const getBarColor = (normalized: number): string => {
-  if (normalized < 0.5) {
-    // Red to Yellow
-    const ratio = normalized * 2;
+  const [from, to, ratio] =
+    normalized < 0.5
+      ? [[239, 68, 68], [255, 210, 0], normalized * 2]
+      : [[255, 210, 0], [34, 197, 94], (normalized - 0.5) * 2];
 
-    const r = Math.round(239 - (239 - 255) * ratio);
-    const g = Math.round(68 + (210 - 68) * ratio);
-    const b = Math.round(68 + (0 - 68) * ratio);
+  const [r, g, b] = (from as number[]).map((c, i) =>
+    Math.round(c + ((to as number[])[i] - c) * (ratio as number)),
+  );
 
-    return `rgb(${r}, ${g}, ${b})`;
-  } else {
-    // Yellow to Green
-    const ratio = (normalized - 0.5) * 2;
-
-    const r = Math.round(255 + (34 - 255) * ratio);
-    const g = Math.round(210 + (197 - 210) * ratio);
-    const b = Math.round(0 + (94 - 0) * ratio);
-
-    return `rgb(${r}, ${g}, ${b})`;
-  }
+  return `rgb(${r}, ${g}, ${b})`;
 };
 
 interface CustomTooltipProps {
@@ -87,85 +80,23 @@ interface CustomTooltipProps {
 }
 
 const CustomTooltip = ({ active, payload, metric }: CustomTooltipProps) => {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    const value = getMetricValue(data, metric);
+  if (!active || !payload?.length) return null;
 
-    return (
-      <div className="bg-secondary border border-primary p-3 rounded-lg">
-        <p className="font-sans font-semibold text-tertiary">
-          EP {data.episodeNumber} - {data.hostMusicalGuest}
-        </p>
-
-        <p className="font-mono text-white/60 text-xs">{data.airDate}</p>
-
-        <p className="font-mono text-primary font-bold mt-1">
-          {formatValue(value, metric)}
-        </p>
-
-        <p className="font-mono text-white/60 text-xs">
-          Rank: #{data.castRank} / {data.totalCastInEpisode}
-        </p>
-      </div>
-    );
-  }
-
-  return null;
-};
-
-interface CustomBarProps {
-  x?: number;
-  y?: number;
-  width?: number;
-  height?: number;
-  index?: number;
-  fill?: string;
-  metric: MetricType;
-  sortedData: EpisodeData[];
-  minVal: number;
-  range: number;
-}
-
-const CustomBar = ({
-  x,
-  y,
-  width,
-  height,
-  index,
-  metric,
-  sortedData,
-  minVal,
-  range,
-}: CustomBarProps) => {
-  if (
-    typeof x !== "number" ||
-    typeof y !== "number" ||
-    typeof width !== "number" ||
-    typeof height !== "number" ||
-    typeof index !== "number"
-  ) {
-    return null;
-  }
-
-  const entry = sortedData[index];
-
-  if (!entry) {
-    return null;
-  }
-
-  const val = getMetricValue(entry, metric);
-  const normalized = range === 0 ? 0.5 : (val - minVal) / range;
+  const data = payload[0].payload;
 
   return (
-    <rect
-      x={x}
-      y={y}
-      width={width}
-      height={height}
-      fill={getBarColor(normalized)}
-      rx={6}
-      ry={6}
-    />
+    <div className="w-[220px] sm:w-[300px] whitespace-normal bg-secondary border border-primary p-3 rounded-lg">
+      <p className="font-sans font-semibold text-sm text-tertiary">
+        EP {data.episodeNumber} - {data.hostMusicalGuest}
+      </p>
+      <p className="font-mono text-white/60 text-xs">{data.airDate}</p>
+      <p className="font-mono text-primary font-bold mt-1">
+        {formatValue(getMetricValue(data, metric), metric)}
+      </p>
+      <p className="font-mono text-white/60 text-xs">
+        Rank: #{data.castRank} / {data.totalCastInEpisode}
+      </p>
+    </div>
   );
 };
 
@@ -174,8 +105,23 @@ export function EpisodeStatsChartClient({
   seasonNumber,
 }: EpisodeStatsChartClientProps) {
   const [metric, setMetric] = useState<MetricType>("powerRanking");
-
   const [sortBy, setSortBy] = useState<SortType>("latest");
+
+  // Measure the card so the chart always fits it exactly
+  const chartContainerRef = useRef<HTMLDivElement>(null);
+  const [chartWidth, setChartWidth] = useState(0);
+
+  useEffect(() => {
+    const element = chartContainerRef.current;
+    if (!element) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setChartWidth(entry.contentRect.width);
+    });
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
 
   if (!data || data.length === 0) {
     return (
@@ -185,189 +131,176 @@ export function EpisodeStatsChartClient({
     );
   }
 
-  // Sort data
   const sortedData = [...data].sort((a, b) => {
-    if (sortBy === "latest") {
-      return b.episodeNumber - a.episodeNumber;
-    } else if (sortBy === "oldest") {
-      return a.episodeNumber - b.episodeNumber;
-    }
+    if (sortBy === "latest") return b.episodeNumber - a.episodeNumber;
+    if (sortBy === "oldest") return a.episodeNumber - b.episodeNumber;
 
-    const aVal = getMetricValue(a, metric);
-    const bVal = getMetricValue(b, metric);
-
-    return sortBy === "highest" ? bVal - aVal : aVal - bVal;
+    const diff = getMetricValue(a, metric) - getMetricValue(b, metric);
+    return sortBy === "highest" ? -diff : diff;
   });
 
-  // Calculate min/max for normalization
   const values = sortedData.map((entry) => getMetricValue(entry, metric));
-
   const minVal = Math.min(...values);
-  const maxVal = Math.max(...values);
-  const range = maxVal - minVal;
+  const range = Math.max(...values) - minVal;
 
+  const isMobile = chartWidth < 640;
   const chartHeight = Math.max(250, data.length * 35);
 
-  // Fixed chart width prevents Recharts from having to measure
-  // a responsive parent during its initial render.
-  const chartWidth = 800;
+  const ticks = getAxisTicks(
+    Math.max(...values),
+    isMobile ? 3 : 6,
+    metric === "screenTime",
+    metric === "segments",
+  );
+
+  const episodeLabel = (entry: EpisodeData) => {
+    const code = `${seasonNumber}.${String(Math.round(entry.episodeNumber)).padStart(2, "0")}`;
+    // Phones show only the episode code; tap a bar for the names
+    return isMobile ? code : `${code} - ${entry.hostMusicalGuest}`;
+  };
 
   return (
-    <div className="bg-secondary/80 backdrop-blur-sm border border-[#2C2C2A] p-6 rounded-lg">
+    <div className="min-w-0 bg-secondary/80 backdrop-blur-sm border border-[#2C2C2A] p-4 sm:p-6 rounded-lg">
       {/* Header with Controls */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
-        {/* Left: Title and Subtitle */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-4 sm:mb-6 gap-4">
         <div>
           <h3 className="font-heading text-h3 text-tertiary font-bold">
             Stats Per Episode
           </h3>
-
           <p className="stat-label mt-2">
             Season {seasonNumber} Performance Breakdown
           </p>
         </div>
 
-        {/* Right: Controls */}
         <div className="flex flex-col sm:flex-row gap-2">
-          {/* Metric Buttons */}
-          <div className="flex gap-2">
-            {["powerRanking", "screenTime", "segments"].map((m) => (
+          <div className="grid grid-cols-3 sm:flex gap-2">
+            {METRICS.map(({ value, label, short }) => (
               <button
-                key={m}
-                onClick={() => setMetric(m as MetricType)}
+                key={value}
+                onClick={() => setMetric(value)}
+                aria-pressed={metric === value}
                 className={`px-3 py-2 rounded-sm font-mono text-xs uppercase transition-colors whitespace-nowrap ${
-                  metric === m
+                  metric === value
                     ? "bg-primary text-neutral font-bold"
                     : "bg-neutral border border-secondary text-tertiary hover:border-primary"
                 }`}
               >
-                {m === "powerRanking"
-                  ? "Power Ranking"
-                  : m === "screenTime"
-                    ? "Screen Time"
-                    : "Segment Count"}
+                <span className="sm:hidden">{short}</span>
+                <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
           </div>
 
-          {/* Sort Dropdown */}
-          <select
+          <Select
+            aria-label="Sort episodes"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortType)}
-            className="bg-neutral border border-secondary text-tertiary px-3 py-2 rounded-sm font-mono text-xs uppercase hover:border-primary transition-colors cursor-pointer"
+            className="h-full"
           >
             <option value="latest">Latest</option>
             <option value="oldest">Oldest</option>
             <option value="highest">Highest</option>
             <option value="lowest">Lowest</option>
-          </select>
+          </Select>
         </div>
       </div>
 
       {/* Chart */}
-      <div className="w-full overflow-x-auto overflow-y-hidden">
-        <div
-          style={{
-            height: `${chartHeight}px`,
-            minWidth: `${chartWidth}px`,
-          }}
-        >
+      <div ref={chartContainerRef} className="w-full min-w-0 overflow-hidden">
+        {chartWidth > 0 && (
           <BarChart
             width={chartWidth}
-            height={chartHeight}
+            height={chartHeight + 44}
             data={sortedData}
             layout="vertical"
-            margin={{
-              top: 10,
-              right: 120,
-              left: 160,
-              bottom: 10,
-            }}
+            margin={{ top: 10, right: isMobile ? 56 : 80, left: 0, bottom: 10 }}
           >
             <CartesianGrid
               strokeDasharray="3 3"
               stroke="#2C2C2A"
-              vertical={false}
+              horizontal={false}
             />
 
             <XAxis
               type="number"
-              stroke="#2C2C2A"
-              tick={false}
-              axisLine={false}
+              height={44}
+              stroke="#B4B2A9"
+              domain={[0, ticks[ticks.length - 1]]}
+              ticks={ticks}
+              interval={0}
+              tickFormatter={(value: number) =>
+                formatTick(value, metric === "screenTime")
+              }
+              tick={{ fontSize: 11 }}
+              label={{
+                value: AXIS_TITLES[metric],
+                position: "insideBottom",
+                fill: "#8A8885",
+                fontSize: 12,
+              }}
             />
 
             <YAxis
-              dataKey={(entry) => {
-                const epNum = String(Math.round(entry.episodeNumber)).padStart(
-                  2,
-                  "0",
-                );
-
-                return `${seasonNumber}.${epNum} - ${entry.hostMusicalGuest}`;
-              }}
+              dataKey={episodeLabel}
               type="category"
               stroke="#B4B2A9"
-              width={160}
-              tick={{ fontSize: 10 }}
+              width={isMobile ? 44 : 220}
+              interval={0}
+              tick={{ fontSize: isMobile ? 10 : 11 }}
             />
 
             <Tooltip
               content={<CustomTooltip metric={metric} />}
-              cursor={{
-                fill: "rgba(255, 210, 0, 0.1)",
-              }}
+              cursor={{ fill: "rgba(255, 210, 0, 0.1)" }}
             />
 
             <Bar
               dataKey={(entry) => getMetricValue(entry, metric)}
-              radius={[0, 6, 6, 0]}
-              shape={
-                <CustomBar
-                  metric={metric}
-                  sortedData={sortedData}
-                  minVal={minVal}
-                  range={range}
-                />
-              }
-              label={(props) => {
-                const { x, y, width, value, index } = props;
+              shape={(props: any) => {
+                const value = getMetricValue(props.payload, metric);
+                const normalized = range === 0 ? 0.5 : (value - minVal) / range;
 
-                // Type guards
+                return (
+                  <rect
+                    x={props.x}
+                    y={props.y}
+                    width={props.width}
+                    height={props.height}
+                    fill={getBarColor(normalized)}
+                    rx={6}
+                    ry={6}
+                  />
+                );
+              }}
+              label={(props) => {
+                const { x, y, width, height, value } = props;
+
                 if (
                   typeof x !== "number" ||
                   typeof y !== "number" ||
-                  typeof width !== "number"
+                  typeof width !== "number" ||
+                  typeof height !== "number"
                 ) {
                   return null;
                 }
 
-                const entry = sortedData[index as number];
-
-                if (!entry) {
-                  return null;
-                }
-
-                const formattedValue = formatValue(value as number, metric);
-
                 return (
                   <text
                     x={x + width + 8}
-                    y={y + 12}
+                    y={y + height / 2}
                     fill="#FFD200"
                     fontSize={11}
                     fontWeight="bold"
                     fontFamily="monospace"
-                    textAnchor="start"
                     dominantBaseline="middle"
                   >
-                    {formattedValue}
+                    {formatValue(value as number, metric)}
                   </text>
                 );
               }}
             />
           </BarChart>
-        </div>
+        )}
       </div>
     </div>
   );

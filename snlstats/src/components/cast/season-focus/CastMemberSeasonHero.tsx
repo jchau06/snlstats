@@ -22,23 +22,42 @@ interface CastMemberSeasonHeroProps {
   className?: string;
 }
 
-// Calculate which season of their career this is
-const getSeasonOrdinal = (joinSeason: number, currentSeasonNumber: number): string => {
-  const seasonCount = currentSeasonNumber - joinSeason + 1;
-  const suffix = seasonCount === 1 ? "st" : seasonCount === 2 ? "nd" : seasonCount === 3 ? "rd" : "th";
-  return `${seasonCount}${suffix}`;
+// Which season of their career this is (1st, 2nd, ... 11th, ... 21st)
+const getSeasonOrdinal = (joinSeason: number, seasonNumber: number): string => {
+  const n = seasonNumber - joinSeason + 1;
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  const suffix = teen ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${suffix}`;
 };
 
-const renderRankingBox = (label: string, ranking: number | null) => {
+function StatBox({
+  label,
+  value,
+  highlight = false,
+  className = "",
+}: {
+  label: string;
+  value: React.ReactNode;
+  highlight?: boolean;
+  className?: string;
+}) {
   return (
-    <div className="border border-secondary/50 px-4 py-4 rounded-sm bg-secondary/20">
-      <p className="stat-label text-xs uppercase mb-2 text-white/60">{label}</p>
-      <p className="font-mono text-2xl font-bold text-primary">
-        #{ranking || "—"}
+    <div
+      className={`flex flex-col justify-between gap-2 border border-secondary/50 p-3 sm:p-4 rounded-sm bg-secondary/20 ${className}`}
+    >
+      <p className="stat-label text-[10px] sm:text-xs uppercase text-white/60">
+        {label}
+      </p>
+      <p
+        className={`font-mono text-xl sm:text-2xl font-bold ${
+          highlight ? "text-primary" : "text-white"
+        }`}
+      >
+        {value}
       </p>
     </div>
   );
-};
+}
 
 export function CastMemberSeasonHero({
   name,
@@ -56,34 +75,30 @@ export function CastMemberSeasonHero({
   powerRanking,
   className = "",
 }: CastMemberSeasonHeroProps) {
-  const seasonOrdinal = getSeasonOrdinal(joinSeason, currentSeasonNumber);
-
   return (
     <div
       className={`relative w-full bg-neutral py-8 md:py-12 lg:py-16 ${className}`}
     >
       <div className="max-w-6xl mx-auto px-4 md:px-8">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-          {/* Left: Season-Opening Image (rectangular) */}
+          {/* Image: capped and centered until it sits beside the info */}
           {seasonImage && (
-            <div className="flex-shrink-0 w-full lg:w-96">
+            <div className="shrink-0 w-full max-w-[28rem] mx-auto lg:mx-0 lg:w-96">
               <div className="relative w-full aspect-[4/3] border border-secondary rounded-sm overflow-hidden bg-secondary/30">
                 <Image
                   src={seasonImage}
                   alt={name}
                   fill
                   className="object-cover"
-                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 384px"
+                  sizes="(max-width: 448px) 100vw, 448px"
                   priority
                 />
               </div>
             </div>
           )}
 
-          {/* Right: Info + Stats */}
-          <div className="flex-1 flex flex-col justify-start">
-            {/* Back Navigation + Context */}
-            <div className="mb-8">
+          <div className="flex-1 min-w-0 flex flex-col">
+            <div className="mb-6">
               <Link
                 href={`/cast/${castMemberSlug}`}
                 className="text-primary hover:text-tertiary transition-colors text-sm font-mono uppercase mb-4 inline-block"
@@ -91,8 +106,7 @@ export function CastMemberSeasonHero({
                 ← Back to Career Stats
               </Link>
 
-              {/* Stylized Flags */}
-              <div className="flex flex-wrap gap-3 mb-4">
+              <div className="flex flex-wrap gap-3">
                 <div className="bg-primary/20 border border-primary px-4 py-2 rounded-sm">
                   <span className="font-mono text-sm font-bold text-primary uppercase">
                     Season {seasonNumber} Profile - {seasonYears}
@@ -106,41 +120,40 @@ export function CastMemberSeasonHero({
               </div>
             </div>
 
-            {/* Name */}
-            <h1 className="font-heading text-5xl md:text-6xl lg:text-7xl font-bold text-tertiary mb-8 leading-tight">
+            <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-tertiary mb-6 lg:mb-8 leading-tight text-balance">
               {name}
             </h1>
 
-            {/* Season Highlights Grid - All same size */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {/* Season Ordinal */}
-              <div className="border border-secondary/50 px-4 py-4 rounded-sm bg-secondary/20">
-                <p className="stat-label text-xs uppercase mb-2 text-white/60">
-                  Career Season
-                </p>
-                <p className="font-mono text-2xl font-bold text-white">
-                  {seasonOrdinal}
-                </p>
-              </div>
-
-              {/* Episodes Present */}
-              <div className="border border-secondary/50 px-4 py-4 rounded-sm bg-secondary/20">
-                <p className="stat-label text-xs uppercase mb-2 text-white/60">
-                  Episodes Present
-                </p>
-                <p className="font-mono text-2xl font-bold text-white">
-                  {episodesPresent} / {totalEpisodesInSeason}
-                </p>
-              </div>
-
-              {/* Screen Time Ranking */}
-              {renderRankingBox("Screen Time Ranking", screenTimeRanking)}
-
-              {/* Segment Ranking */}
-              {renderRankingBox("Segment Ranking", segmentRanking)}
-
-              {/* Power Ranking */}
-              {renderRankingBox("Power Ranking", powerRanking)}
+            {/* 6-column grid: a row of two, then a row of three */}
+            <div className="grid grid-cols-6 gap-2 sm:gap-4">
+              <StatBox
+                className="col-span-3"
+                label="Career Season"
+                value={getSeasonOrdinal(joinSeason, currentSeasonNumber)}
+              />
+              <StatBox
+                className="col-span-3"
+                label="Episodes Present"
+                value={`${episodesPresent} / ${totalEpisodesInSeason}`}
+              />
+              <StatBox
+                className="col-span-2"
+                label="Screen Time Ranking"
+                value={`#${screenTimeRanking ?? "—"}`}
+                highlight
+              />
+              <StatBox
+                className="col-span-2"
+                label="Segment Ranking"
+                value={`#${segmentRanking ?? "—"}`}
+                highlight
+              />
+              <StatBox
+                className="col-span-2"
+                label="Power Ranking"
+                value={`#${powerRanking ?? "—"}`}
+                highlight
+              />
             </div>
           </div>
         </div>

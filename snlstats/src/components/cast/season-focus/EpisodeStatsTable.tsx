@@ -3,6 +3,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { Select } from "@/src/components/ui/Select";
 
 interface EpisodeData {
   seasonNumber: number;
@@ -39,6 +40,21 @@ const formatDate = (dateStr: string): string => {
   return `${month}.${day}.${year.slice(-2)}`;
 };
 
+const episodeCode = (row: EpisodeData) =>
+  `${row.seasonNumber}.${String(row.episodeNumber).padStart(2, "0")}`;
+
+const episodeHref = (row: EpisodeData) =>
+  `/seasons/${row.seasonNumber}/episodes/${row.episodeNumber}`;
+
+const HEADERS = [
+  "Episode",
+  "Host / Musical Guest",
+  "Air Date",
+  "Screen Time",
+  "Segment Count",
+  "Raw PWR Score",
+];
+
 export function EpisodeStatsTable({
   data,
   className = "",
@@ -53,90 +69,118 @@ export function EpisodeStatsTable({
     );
   }
 
-  // Sort by episode number based on sortBy
   const sortedData = [...data].sort((a, b) => {
-    if (sortBy === "latest") {
-      return b.episodeNumber - a.episodeNumber;
-    } else {
-      return a.episodeNumber - b.episodeNumber;
-    }
+    const diff =
+      a.seasonNumber - b.seasonNumber || a.episodeNumber - b.episodeNumber;
+    return sortBy === "latest" ? -diff : diff;
   });
 
   return (
-    <div className={`${className}`}>
-      <div className="bg-secondary/80 backdrop-blur-sm border border-[#2C2C2A] p-6 rounded-lg">
+    <div className={className}>
+      <div className="bg-secondary/80 backdrop-blur-sm border border-[#2C2C2A] p-4 sm:p-6 rounded-lg">
         {/* Header */}
-        <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="mb-4 sm:mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <h3 className="font-heading text-h3 text-white font-bold">
+            <h3 className="font-heading text-2xl sm:text-h3 text-white font-bold">
               Episode-by-Episode Performance
             </h3>
             <p className="stat-label mt-2 text-xs uppercase">Season Log</p>
           </div>
 
-          {/* Sort Dropdown */}
-          <select
+          <Select
+            aria-label="Sort episodes"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortType)}
-            className="bg-neutral border border-secondary text-tertiary px-3 py-2 rounded-sm font-mono text-xs uppercase hover:border-primary transition-colors cursor-pointer"
           >
             <option value="latest">Latest</option>
             <option value="oldest">Oldest</option>
-          </select>
+          </Select>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
+        {/* Phones: one card per episode */}
+        <ul className="md:hidden divide-y divide-white/10">
+          {sortedData.map((row) => (
+            <li key={episodeCode(row)} className="py-4">
+              <div className="flex justify-between font-mono text-xs">
+                <span className="font-bold text-white">{episodeCode(row)}</span>
+                <span className="text-white/50">{formatDate(row.airDate)}</span>
+              </div>
+
+              <Link
+                href={episodeHref(row)}
+                className="mt-1 block font-mono text-sm uppercase text-primary"
+              >
+                {row.hostMusicalGuest}
+              </Link>
+
+              <dl className="mt-3 grid grid-cols-3 gap-2 font-mono">
+                {[
+                  ["Time", formatScreenTime(row.screenTimeSeconds)],
+                  ["Segments", row.segmentCount],
+                  ["PWR", row.powerRanking.toFixed(1)],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-[10px] uppercase text-white/50">
+                      {label}
+                    </dt>
+                    <dd
+                      className={`text-sm font-bold ${
+                        label === "PWR" ? "text-primary" : "text-white"
+                      }`}
+                    >
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
+
+        {/* Tablet and up: full table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-secondary/50">
-                <th className="text-left px-4 py-3 stat-label text-xs uppercase text-white/60">
-                  Episode
-                </th>
-                <th className="text-left px-4 py-3 stat-label text-xs uppercase text-white/60">
-                  Host / Musical Guest
-                </th>
-                <th className="text-center px-4 py-3 stat-label text-xs uppercase text-white/60">
-                  Air Date
-                </th>
-                <th className="text-center px-4 py-3 stat-label text-xs uppercase text-white/60">
-                  Screen Time
-                </th>
-                <th className="text-center px-4 py-3 stat-label text-xs uppercase text-white/60">
-                  Segment Count
-                </th>
-                <th className="text-center px-4 py-3 stat-label text-xs uppercase text-white/60">
-                  Raw PWR Score
-                </th>
+                {HEADERS.map((header, i) => (
+                  <th
+                    key={header}
+                    className={`px-3 lg:px-4 py-3 stat-label text-xs uppercase text-white/60 ${
+                      i < 2 ? "text-left" : "text-center"
+                    }`}
+                  >
+                    {header}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {sortedData.map((row, idx) => (
+              {sortedData.map((row) => (
                 <tr
-                  key={`${row.episodeNumber}-${idx}`}
+                  key={episodeCode(row)}
                   className="border-b border-secondary/30 hover:bg-secondary/30 transition-colors"
                 >
-                  <td className="px-4 py-4 font-mono text-sm font-bold text-white">
-                    {row.seasonNumber}.{String(row.episodeNumber).padStart(2, "0")}
+                  <td className="px-3 lg:px-4 py-4 font-mono text-sm font-bold text-white">
+                    {episodeCode(row)}
                   </td>
-                  <td className="px-4 py-4">
+                  <td className="px-3 lg:px-4 py-4">
                     <Link
-                      href={`/seasons/${row.seasonNumber}/episodes/${row.episodeNumber}`}
+                      href={episodeHref(row)}
                       className="font-mono text-sm text-primary hover:text-tertiary transition-colors uppercase"
                     >
                       {row.hostMusicalGuest}
                     </Link>
                   </td>
-                  <td className="px-4 py-4 text-center font-mono text-sm text-white/80">
+                  <td className="px-3 lg:px-4 py-4 text-center font-mono text-sm text-white/80">
                     {formatDate(row.airDate)}
                   </td>
-                  <td className="px-4 py-4 text-center font-mono text-sm text-white">
+                  <td className="px-3 lg:px-4 py-4 text-center font-mono text-sm text-white">
                     {formatScreenTime(row.screenTimeSeconds)}
                   </td>
-                  <td className="px-4 py-4 text-center font-mono text-sm text-white">
+                  <td className="px-3 lg:px-4 py-4 text-center font-mono text-sm text-white">
                     {row.segmentCount}
                   </td>
-                  <td className="px-4 py-4 text-center font-mono text-sm text-primary font-bold">
+                  <td className="px-3 lg:px-4 py-4 text-center font-mono text-sm text-primary font-bold">
                     {row.powerRanking.toFixed(1)}
                   </td>
                 </tr>

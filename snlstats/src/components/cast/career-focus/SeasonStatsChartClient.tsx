@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { Select } from "@/src/components/ui/Select";
+import { getAxisTicks, formatTick } from "@/src/lib/chartAxis";
 
 interface ChartData {
   seasonNumber: number;
@@ -85,43 +86,6 @@ const formatValue = (
   }
 
   return value.toFixed(2);
-};
-
-// Time steps that land on clean labels (30s up to 2h)
-const TIME_STEPS = [30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
-
-const getAxisTicks = (
-  max: number,
-  maxIntervals: number,
-  isTime: boolean,
-  wholeNumbers: boolean,
-): number[] => {
-  const rough = max / maxIntervals || 1;
-  let step: number;
-
-  if (isTime) {
-    step = TIME_STEPS.find((s) => s >= rough) ?? Math.ceil(rough / 3600) * 3600;
-  } else {
-    const power = 10 ** Math.floor(Math.log10(rough));
-    step = [1, 2, 5, 10].map((n) => n * power).find((s) => s >= rough)!;
-    if (wholeNumbers) step = Math.max(1, Math.ceil(step));
-  }
-
-  const count = Math.max(1, Math.ceil(max / step));
-  return Array.from({ length: count + 1 }, (_, i) => i * step);
-};
-
-const formatTick = (value: number, metric: MetricType): string => {
-  if (metric !== "screenTime") return String(Number(value.toFixed(2)));
-  if (value === 0) return "0";
-
-  const hours = Math.floor(value / 3600);
-  const minutes = Math.floor((value % 3600) / 60);
-  const secs = value % 60;
-
-  return [hours && `${hours}H`, minutes && `${minutes}M`, secs && `${secs}S`]
-    .filter(Boolean)
-    .join(" ");
 };
 
 const getAxisTitle = (metric: MetricType, dataType: DataType): string => {
@@ -316,7 +280,7 @@ export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
             domain={[0, ticks[ticks.length - 1]]}
             ticks={ticks}
             interval={0}
-            tickFormatter={(value: number) => formatTick(value, metric)}
+            tickFormatter={(value: number) => formatTick(value, metric === "screenTime")}
             tick={{ fontSize: 12 }}
             label={{
               value: getAxisTitle(metric, dataType),
