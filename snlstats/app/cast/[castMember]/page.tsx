@@ -132,6 +132,7 @@ export default async function CastMemberPage({ params }: Props) {
             "https://wxvqsqaokhjefplzglgk.supabase.co/storage/v1/object/public/snlstats-images/placeholder.jpg"
           }
           status={castMember.status}
+          joinSeason={castMember.joinSeason}
           yearJoined={careerStats.yearJoined}
           yearLeft={careerStats.yearLeft}
           totalSeasons={careerStats.totalSeasons}

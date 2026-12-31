@@ -12,6 +12,7 @@ interface CastMemberHeroSectionProps {
   name: string;
   headshot: string;
   status: string;
+  joinSeason?: number | null;
   yearJoined: number | null;
   yearLeft: number | null;
   totalSeasons: number;
@@ -48,9 +49,7 @@ function StatBox({
       </p>
       <p
         className={`font-mono font-bold ${
-          highlight
-            ? "text-base sm:text-lg text-primary"
-            : "text-xl sm:text-2xl text-white"
+          highlight ? "text-base sm:text-lg text-primary" : "text-xl sm:text-2xl text-white"
         }`}
       >
         {value}
@@ -63,6 +62,7 @@ export function CastMemberHeroSection({
   name,
   headshot,
   status,
+  joinSeason,
   yearJoined,
   yearLeft,
   totalSeasons,
@@ -96,7 +96,7 @@ export function CastMemberHeroSection({
 
           <div className="flex-1 min-w-0 flex flex-col">
             {/* Tenure + status */}
-            <div className="flex items-center justify-center lg:justify-start gap-4 mb-4 lg:mb-6">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 mb-4 lg:mb-6">
               <span className="stat-label text-xs uppercase font-mono text-primary">
                 {tenure}
               </span>
@@ -109,6 +109,12 @@ export function CastMemberHeroSection({
                   </span>
                 </div>
               )}
+
+              {joinSeason && (
+                <span className="px-3 py-1.5 border border-primary/60 bg-primary/10 rounded-sm font-mono text-xs font-bold uppercase text-primary">
+                  Joined S{joinSeason}
+                </span>
+              )}
             </div>
 
             <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-tertiary text-center lg:text-left text-balance mb-6 lg:mb-8 leading-tight">
@@ -116,16 +122,8 @@ export function CastMemberHeroSection({
             </h1>
 
             <div className="grid grid-cols-3 gap-2 sm:gap-4">
-              <StatBox
-                label="Total Seasons"
-                shortLabel="Seasons"
-                value={totalSeasons}
-              />
-              <StatBox
-                label="Total Episodes"
-                shortLabel="Episodes"
-                value={totalEpisodes}
-              />
+              <StatBox label="Total Seasons" shortLabel="Seasons" value={totalSeasons} />
+              <StatBox label="Total Episodes" shortLabel="Episodes" value={totalEpisodes} />
               <StatBox label="Times Hosted" shortLabel="Hosted" value={0} />
 
               {leadershipBadges.map((badge) => (

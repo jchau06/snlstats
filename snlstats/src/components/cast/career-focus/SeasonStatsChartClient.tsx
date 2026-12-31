@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
-import type { ContentType } from "recharts/types/component/Tooltip";
+import { Select } from "@/src/components/ui/Select";
 
 interface ChartData {
   seasonNumber: number;
@@ -96,7 +96,12 @@ interface CustomTooltipProps {
   dataType: DataType;
 }
 
-const CustomTooltip = ({ active, payload, metric, dataType }: CustomTooltipProps) => {
+const CustomTooltip = ({
+  active,
+  payload,
+  metric,
+  dataType,
+}: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload as ChartData;
 
@@ -266,16 +271,16 @@ export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
           </div>
 
           {/* Sort Dropdown */}
-          <select
+          <Select
+            aria-label="Sort seasons"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortType)}
-            className="bg-neutral border border-secondary text-tertiary px-3 py-2 rounded-sm font-mono text-xs uppercase hover:border-primary transition-colors cursor-pointer"
           >
             <option value="latest">Latest</option>
             <option value="oldest">Oldest</option>
             <option value="highest">Highest</option>
             <option value="lowest">Lowest</option>
-          </select>
+          </Select>
         </div>
       </div>
 
