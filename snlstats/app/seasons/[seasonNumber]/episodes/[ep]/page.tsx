@@ -99,9 +99,12 @@ export default async function EpisodePage({ params }: Props) {
         <div className="max-w-6xl mx-auto">
           <Link
             href={`/seasons/${seasonNum}`}
-            className="inline-block mb-4 font-mono text-sm uppercase text-primary hover:text-tertiary transition-colors"
+            className="group mb-4 inline-flex items-center gap-2 rounded-full border border-[#2C2C2A] px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#A09E99] hover:border-primary hover:text-primary transition-colors"
           >
-            ← Back to Season {seasonNum}
+            <span className="text-primary transition-transform group-hover:-translate-x-1">
+              ←
+            </span>
+            Season {seasonNum}
           </Link>
 
           <HeroSection
