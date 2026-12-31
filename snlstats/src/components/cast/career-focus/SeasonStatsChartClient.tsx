@@ -87,6 +87,51 @@ const formatValue = (
   return value.toFixed(2);
 };
 
+// Time steps that land on clean labels (30s up to 2h)
+const TIME_STEPS = [30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
+
+const getAxisTicks = (
+  max: number,
+  maxIntervals: number,
+  isTime: boolean,
+  wholeNumbers: boolean,
+): number[] => {
+  const rough = max / maxIntervals || 1;
+  let step: number;
+
+  if (isTime) {
+    step = TIME_STEPS.find((s) => s >= rough) ?? Math.ceil(rough / 3600) * 3600;
+  } else {
+    const power = 10 ** Math.floor(Math.log10(rough));
+    step = [1, 2, 5, 10].map((n) => n * power).find((s) => s >= rough)!;
+    if (wholeNumbers) step = Math.max(1, Math.ceil(step));
+  }
+
+  const count = Math.max(1, Math.ceil(max / step));
+  return Array.from({ length: count + 1 }, (_, i) => i * step);
+};
+
+const formatTick = (value: number, metric: MetricType): string => {
+  if (metric !== "screenTime") return String(Number(value.toFixed(2)));
+  if (value === 0) return "0";
+
+  const hours = Math.floor(value / 3600);
+  const minutes = Math.floor((value % 3600) / 60);
+  const secs = value % 60;
+
+  return [hours && `${hours}H`, minutes && `${minutes}M`, secs && `${secs}S`]
+    .filter(Boolean)
+    .join(" ");
+};
+
+const getAxisTitle = (metric: MetricType, dataType: DataType): string => {
+  const perEpisode = dataType === "averages" ? " per episode" : "";
+
+  if (metric === "screenTime") return `Screen time${perEpisode}`;
+  if (metric === "segments") return `Segments${perEpisode}`;
+  return "Power ranking score";
+};
+
 const getSubtitle = (metric: MetricType, dataType: DataType): string => {
   const metricName =
     metric === "screenTime"
@@ -184,6 +229,13 @@ export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
   const yAxisWidth = isMobile ? 40 : 140;
   const chartRightMargin = isMobile ? 64 : 90;
 
+  const ticks = getAxisTicks(
+    Math.max(...data.map((d) => getMetricValue(d, metric, dataType))),
+    isMobile ? 3 : 6,
+    metric === "screenTime",
+    metric === "segments" && dataType === "totals",
+  );
+
   return (
     <div className="bg-secondary/80 backdrop-blur-sm border border-[#2C2C2A] p-4 sm:p-6 rounded-lg">
       {/* Header with Controls */}
@@ -246,7 +298,7 @@ export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
       <div ref={chartContainerRef} className="w-full overflow-hidden">
         <BarChart
           width={chartWidth}
-          height={chartHeight}
+          height={chartHeight + 44}
           data={sortedData}
           layout="vertical"
           margin={{ top: 10, right: chartRightMargin, left: 0, bottom: 10 }}
@@ -254,10 +306,25 @@ export function SeasonStatsChartClient({ data }: SeasonStatsChartClientProps) {
           <CartesianGrid
             strokeDasharray="3 3"
             stroke="#2C2C2A"
-            vertical={false}
+            horizontal={false}
           />
 
-          <XAxis type="number" stroke="#2C2C2A" tick={false} axisLine={false} />
+          <XAxis
+            type="number"
+            height={44}
+            stroke="#B4B2A9"
+            domain={[0, ticks[ticks.length - 1]]}
+            ticks={ticks}
+            interval={0}
+            tickFormatter={(value: number) => formatTick(value, metric)}
+            tick={{ fontSize: 12 }}
+            label={{
+              value: getAxisTitle(metric, dataType),
+              position: "insideBottom",
+              fill: "#8A8885",
+              fontSize: 12,
+            }}
+          />
 
           <YAxis
             dataKey={(entry) =>
