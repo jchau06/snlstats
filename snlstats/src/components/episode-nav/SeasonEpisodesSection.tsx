@@ -43,7 +43,9 @@ export function SeasonEpisodesSection({
   onToggleExpanded,
 }: SeasonEpisodesSectionProps) {
   // null means "follow the page-level sort"
-  const [seasonalSort, setSeasonalSort] = useState<SeasonalSortType | null>(null);
+  const [seasonalSort, setSeasonalSort] = useState<SeasonalSortType | null>(
+    null,
+  );
   const activeSort = seasonalSort ?? globalSort;
 
   const sortedEpisodes = useMemo(

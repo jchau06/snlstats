@@ -70,10 +70,15 @@ export function EpisodesPageClient({
     return grouped;
   }, [episodes]);
 
-  // Sort seasons in descending order (newest first)
-  const sortedSeasons = useMemo(() => {
-    return [...seasons].sort((a, b) => b.seasonNumber - a.seasonNumber);
-  }, [seasons]);
+  const sortedSeasons = useMemo(
+    () =>
+      [...seasons].sort((a, b) =>
+        globalSort === "latest"
+          ? b.seasonNumber - a.seasonNumber
+          : a.seasonNumber - b.seasonNumber,
+      ),
+    [seasons, globalSort],
+  );
 
   return (
     <div className="space-y-8">
@@ -83,33 +88,23 @@ export function EpisodesPageClient({
           EPISODES
         </h1>
 
-        {/* Controls */}
         <div className="flex flex-col sm:flex-row gap-3">
-          {/* Sort Buttons */}
           <div className="flex gap-2">
-            <button
-              onClick={() => setGlobalSort("latest")}
-              className={`px-4 py-2 rounded-sm font-mono text-xs uppercase font-bold transition-colors whitespace-nowrap ${
-                globalSort === "latest"
-                  ? "bg-primary text-neutral"
-                  : "bg-neutral border border-secondary text-tertiary hover:border-primary"
-              }`}
-            >
-              Latest First
-            </button>
-            <button
-              onClick={() => setGlobalSort("oldest")}
-              className={`px-4 py-2 rounded-sm font-mono text-xs uppercase font-bold transition-colors whitespace-nowrap ${
-                globalSort === "oldest"
-                  ? "bg-primary text-neutral"
-                  : "bg-neutral border border-secondary text-tertiary hover:border-primary"
-              }`}
-            >
-              Oldest First
-            </button>
+            {(["latest", "oldest"] as const).map((value) => (
+              <button
+                key={value}
+                onClick={() => setGlobalSort(value)}
+                className={`px-4 py-2 rounded-sm font-mono text-xs uppercase font-bold transition-colors whitespace-nowrap ${
+                  globalSort === value
+                    ? "bg-primary text-neutral"
+                    : "bg-neutral border border-secondary text-tertiary hover:border-primary"
+                }`}
+              >
+                {value} First
+              </button>
+            ))}
           </div>
 
-          {/* Version Selector */}
           <Select
             aria-label="Show version"
             value={version}
