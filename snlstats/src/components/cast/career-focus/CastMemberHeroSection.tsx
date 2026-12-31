@@ -20,6 +20,45 @@ interface CastMemberHeroSectionProps {
   className?: string;
 }
 
+const LEADERSHIP_LABELS: Record<
+  LeadershipBadge["category"],
+  { full: string; short: string }
+> = {
+  screenTime: { full: "Screen Time Leader", short: "Screen Leader" },
+  sketches: { full: "Sketch Leader", short: "Sketch Leader" },
+  powerRanking: { full: "Power Ranking Leader", short: "Power Leader" },
+};
+
+function StatBox({
+  label,
+  shortLabel = label,
+  value,
+  highlight = false,
+}: {
+  label: string;
+  shortLabel?: string;
+  value: React.ReactNode;
+  highlight?: boolean;
+}) {
+  return (
+    <div className="flex flex-col justify-between gap-2 border border-secondary/50 p-3 sm:p-4 rounded-sm bg-secondary/20">
+      <p className="stat-label text-[10px] sm:text-xs uppercase text-white/60">
+        <span className="sm:hidden">{shortLabel}</span>
+        <span className="hidden sm:inline">{label}</span>
+      </p>
+      <p
+        className={`font-mono font-bold ${
+          highlight
+            ? "text-base sm:text-lg text-primary"
+            : "text-xl sm:text-2xl text-white"
+        }`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
 export function CastMemberHeroSection({
   name,
   headshot,
@@ -31,29 +70,9 @@ export function CastMemberHeroSection({
   leadershipBadges,
   className = "",
 }: CastMemberHeroSectionProps) {
-  const getTenureDisplay = () => {
-    if (!yearJoined) return "Unknown";
-    if (yearLeft) return `${yearJoined} - ${yearLeft}`;
-    return `${yearJoined} - Present`;
-  };
-
-  const leadershipConfig: Record<
-    string,
-    { fullLabel: string; shortLabel: string }
-  > = {
-    screenTime: {
-      fullLabel: "Screen Time Leader",
-      shortLabel: "Screen",
-    },
-    sketches: {
-      fullLabel: "Sketch Leader",
-      shortLabel: "Sketch",
-    },
-    powerRanking: {
-      fullLabel: "Power Ranking Leader",
-      shortLabel: "Power",
-    },
-  };
+  const tenure = yearJoined
+    ? `${yearJoined} - ${yearLeft ?? "Present"}`
+    : "Unknown";
 
   return (
     <div
@@ -61,93 +80,64 @@ export function CastMemberHeroSection({
     >
       <div className="max-w-6xl mx-auto px-4 md:px-8">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-          {/* Left: Headshot */}
-          <div className="flex-shrink-0 w-full lg:w-80">
+          {/* Headshot: capped and centered until it sits beside the info */}
+          <div className="shrink-0 w-full max-w-64 sm:max-w-80 mx-auto lg:mx-0 lg:w-80">
             <div className="relative border border-secondary rounded-sm overflow-hidden bg-secondary/30 aspect-square">
               <Image
                 src={headshot}
                 alt={`${name} headshot`}
                 fill
-                sizes="(max-width: 1024px) 100vw, 320px"
+                sizes="(max-width: 640px) 256px, 320px"
                 className="object-cover"
                 priority
               />
             </div>
           </div>
 
-          {/* Right: Info + Stats */}
-          <div className="flex-1 flex flex-col justify-start">
-            {/* Tenure + Status Row */}
-            <div className="flex items-center gap-4 mb-6">
+          <div className="flex-1 min-w-0 flex flex-col">
+            {/* Tenure + status */}
+            <div className="flex items-center justify-center lg:justify-start gap-4 mb-4 lg:mb-6">
               <span className="stat-label text-xs uppercase font-mono text-primary">
-                {getTenureDisplay()}
+                {tenure}
               </span>
 
               {status && (
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-secondary/30 border border-secondary/50 rounded-sm">
                   <span className="w-2 h-2 bg-primary rounded-full" />
                   <span className="stat-label text-xs uppercase font-mono text-white">
-                    {status.toUpperCase()}
+                    {status}
                   </span>
                 </div>
               )}
             </div>
 
-            {/* Name */}
-            <h1 className="font-heading text-5xl md:text-6xl lg:text-7xl font-bold text-tertiary mb-8 leading-tight">
+            <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-tertiary text-center lg:text-left text-balance mb-6 lg:mb-8 leading-tight">
               {name}
             </h1>
 
-            {/* Top Row - Core Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
-              {/* Total Seasons */}
-              <div className="border border-secondary/50 px-4 py-4 rounded-sm bg-secondary/20">
-                <p className="stat-label text-xs uppercase mb-2 text-white/60">
-                  Total Seasons
-                </p>
-                <p className="font-mono text-2xl font-bold text-white">
-                  {totalSeasons}
-                </p>
-              </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <StatBox
+                label="Total Seasons"
+                shortLabel="Seasons"
+                value={totalSeasons}
+              />
+              <StatBox
+                label="Total Episodes"
+                shortLabel="Episodes"
+                value={totalEpisodes}
+              />
+              <StatBox label="Times Hosted" shortLabel="Hosted" value={0} />
 
-              {/* Total Episodes */}
-              <div className="border border-secondary/50 px-4 py-4 rounded-sm bg-secondary/20">
-                <p className="stat-label text-xs uppercase mb-2 text-white/60">
-                  Total Episodes
-                </p>
-                <p className="font-mono text-2xl font-bold text-white">
-                  {totalEpisodes}
-                </p>
-              </div>
-
-              {/* Times Hosted */}
-              <div className="border border-secondary/50 px-4 py-4 rounded-sm bg-secondary/20">
-                <p className="stat-label text-xs uppercase mb-2 text-white/60">
-                  Times Hosted
-                </p>
-                <p className="font-mono text-2xl font-bold text-white">0</p>
-              </div>
+              {leadershipBadges.map((badge) => (
+                <StatBox
+                  key={badge.category}
+                  label={LEADERSHIP_LABELS[badge.category].full}
+                  shortLabel={LEADERSHIP_LABELS[badge.category].short}
+                  value={badge.seasons.join(", ")}
+                  highlight
+                />
+              ))}
             </div>
-
-            {/* Bottom Row - Leadership Boxes */}
-            {leadershipBadges.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-0">
-                {leadershipBadges.map((badge, idx) => (
-                  <div
-                    key={idx}
-                    className="border border-secondary/50 px-4 py-4 rounded-sm bg-secondary/20"
-                  >
-                    <p className="stat-label text-xs uppercase mb-2 text-white/60">
-                      {leadershipConfig[badge.category]?.fullLabel}
-                    </p>
-
-                    <p className="font-mono text-lg font-bold text-primary">
-                      {badge.seasons.join(", ")}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>
