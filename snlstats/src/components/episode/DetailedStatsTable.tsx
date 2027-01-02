@@ -42,7 +42,7 @@ export function DetailedStatsTable({
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   const presentCastMembers = useMemo(
-    () => data.filter((m) => m.status === "present"),
+    () => data.filter((m) => m.status !== "absent"),
     [data],
   );
 
@@ -54,12 +54,19 @@ export function DetailedStatsTable({
           ? m.sketchCount
           : Number(m.powerRanking);
 
-    const sorted = [...presentCastMembers].sort((a, b) =>
-      sortOrder === "desc" ? value(b) - value(a) : value(a) - value(b),
-    );
+    // Absent counts as the lowest: last when descending, first when ascending
+    const sorted = [...data].sort((a, b) => {
+      const diff =
+        Number(a.status === "absent") - Number(b.status === "absent") ||
+        value(b) - value(a);
+      return sortOrder === "desc" ? diff : -diff;
+    });
 
-    return showAll ? sorted : sorted.slice(0, 5);
-  }, [sortBy, sortOrder, showAll, presentCastMembers]);
+    // Top five is present cast only; "See all" includes everyone
+    return showAll
+      ? sorted
+      : sorted.filter((m) => m.status !== "absent").slice(0, 5);
+  }, [sortBy, sortOrder, showAll, data]);
 
   const handleSort = (key: string) => {
     // Clicking Rank, or the active column, reverses the direction
@@ -122,41 +129,54 @@ export function DetailedStatsTable({
   };
 
   const totalMembers = presentCastMembers.length;
+  // Ranks count present cast only, so absent rows don't shift the numbers
+  const presentRows = sortedData.filter((m) => m.status !== "absent");
 
-  const tableData = sortedData.map((member, idx) => ({
-    rank: String(sortOrder === "desc" ? idx + 1 : totalMembers - idx),
+  const tableData = sortedData.map((member) => {
+    const absent = member.status === "absent";
+    const position = presentRows.indexOf(member);
 
-    castMember: (
-      <div className="flex items-center gap-3">
-        {member.headshot && (
-          <div className="relative w-8 h-8 flex-shrink-0">
-            <Image
-              src={member.headshot}
-              alt={member.name}
-              width={32}
-              height={32}
-              className="rounded-full object-cover border border-primary"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src =
-                  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"%3E%3Crect fill="%23222222" width="32" height="32"/%3E%3C/svg%3E';
-              }}
-            />
-          </div>
-        )}
+    return {
+      rank: absent
+        ? "—"
+        : String(sortOrder === "desc" ? position + 1 : totalMembers - position),
 
-        <a
-          href={`/cast/${member.slug}`}
-          className="text-primary hover:text-tertiary font-semibold transition-colors duration-base"
-        >
-          {member.name}
-        </a>
-      </div>
-    ),
+      castMember: (
+        <div className="flex items-center gap-3">
+          {member.headshot && (
+            <div className="relative w-8 h-8 flex-shrink-0">
+              <Image
+                src={member.headshot}
+                alt={member.name}
+                width={32}
+                height={32}
+                className="rounded-full object-cover border border-primary"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src =
+                    'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"%3E%3Crect fill="%23222222" width="32" height="32"/%3E%3C/svg%3E';
+                }}
+              />
+            </div>
+          )}
 
-    screenTime: formatScreenTime(member.screenTimeSeconds),
-    sketchCount: String(member.sketchCount),
-    powerRanking: Number(member.powerRanking).toFixed(1),
-  }));
+          <a
+            href={`/cast/${member.slug}`}
+            className="text-primary hover:text-tertiary font-semibold transition-colors duration-base"
+          >
+            {member.name}
+          </a>
+        </div>
+      ),
+
+      screenTime: absent ? (
+        <span className="text-[#8A8885]">Absent</span>
+      ) : (
+        formatScreenTime(member.screenTimeSeconds)
+      ),
+      sketchCount: absent ? "—" : String(member.sketchCount),
+      powerRanking: absent ? "—" : Number(member.powerRanking).toFixed(1),
+    };
+  });
 
   return (
     <div
@@ -172,6 +192,11 @@ export function DetailedStatsTable({
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
           <h3 className="font-subheading text-h4 text-tertiary font-bold">
             DETAILED CAST STATS
+            {seasonNumber && episodeNumber && (
+              <span className="ml-3 font-mono text-sm font-normal text-primary">
+                S{seasonNumber}E{String(episodeNumber).padStart(2, "0")}
+              </span>
+            )}
           </h3>
 
           <button
@@ -214,15 +239,13 @@ export function DetailedStatsTable({
           sortOrder={sortOrder}
         />
 
-        {presentCastMembers.length > 5 && (
+        {data.length > 5 && (
           <div className="mt-4 text-center">
             <button
               onClick={() => setShowAll(!showAll)}
               className="text-primary hover:text-tertiary font-sans font-semibold transition-colors duration-base"
             >
-              {showAll
-                ? "See top 5"
-                : `See all ${presentCastMembers.length} members`}
+              {showAll ? "See top 5" : `See all ${data.length} members`}
             </button>
           </div>
         )}
