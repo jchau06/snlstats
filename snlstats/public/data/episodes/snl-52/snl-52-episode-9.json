@@ -1,0 +1,129 @@
+{
+  "season": 52,
+  "episode": 9,
+  "airDate": "2026-12-19",
+  "host": "Timothée Chalamet",
+  "musicalGuest": "Charli XCX",
+  "liveFromNewYork": ["Jeremy Culhane", "Andrew Dismukes", "Ashley Padilla", "Kenan Thompson"],
+  "castPerformance": [
+    {
+      "name": "Ashley Padilla",
+      "screenTimeSeconds": 338,
+      "sketchCount": 3,
+      "powerRanking": 93.6,
+      "status": "present"
+    },
+    {
+      "name": "Colin Jost",
+      "screenTimeSeconds": 329,
+      "sketchCount": 1,
+      "powerRanking": 66.5,
+      "status": "present"
+    },
+    {
+      "name": "Mikey Day",
+      "screenTimeSeconds": 425,
+      "sketchCount": 3,
+      "powerRanking": 111.3,
+      "status": "present"
+    },
+    {
+      "name": "James Austin Johnson",
+      "screenTimeSeconds": 169,
+      "sketchCount": 5,
+      "powerRanking": 57.9,
+      "status": "present"
+    },
+    {
+      "name": "Sarah Sherman",
+      "screenTimeSeconds": 255,
+      "sketchCount": 2,
+      "powerRanking": 67.9,
+      "status": "present"
+    },
+    {
+      "name": "Marcello Hernandez",
+      "screenTimeSeconds": 141,
+      "sketchCount": 1,
+      "powerRanking": 38.5,
+      "status": "present"
+    },
+    {
+      "name": "Kenan Thompson",
+      "screenTimeSeconds": 539,
+      "sketchCount": 6,
+      "powerRanking": 154.9,
+      "status": "present"
+    },
+    {
+      "name": "Andrew Dismukes",
+      "screenTimeSeconds": 283,
+      "sketchCount": 4,
+      "powerRanking": 80.9,
+      "status": "present"
+    },
+    {
+      "name": "Michael Che",
+      "screenTimeSeconds": 149,
+      "sketchCount": 1,
+      "powerRanking": 37.9,
+      "status": "present"
+    },
+    {
+      "name": "Jane Wickline",
+      "screenTimeSeconds": 240,
+      "sketchCount": 3,
+      "powerRanking": 71.6,
+      "status": "present"
+    },
+    {
+      "name": "Veronika Slowikowska",
+      "screenTimeSeconds": 41,
+      "sketchCount": 1,
+      "powerRanking": 12.5,
+      "status": "present"
+    },
+    {
+      "name": "Jeremy Culhane",
+      "screenTimeSeconds": 397,
+      "sketchCount": 3,
+      "powerRanking": 106.7,
+      "status": "present"
+    },
+    {
+      "name": "Ben Marshall",
+      "screenTimeSeconds": 156,
+      "sketchCount": 2,
+      "powerRanking": 47.7,
+      "status": "present"
+    },
+    {
+      "name": "Tommy Brennan",
+      "screenTimeSeconds": 192,
+      "sketchCount": 2,
+      "powerRanking": 50.8,
+      "status": "present"
+    },
+    {
+      "name": "Kam Patterson",
+      "screenTimeSeconds": 38,
+      "sketchCount": 1,
+      "powerRanking": 12.2,
+      "status": "present"
+    },
+    {
+      "name": "Grace Reiter",
+      "screenTimeSeconds": 258,
+      "sketchCount": 1,
+      "powerRanking": 39.5,
+      "status": "present"
+    },
+    {
+      "name": "Saidah Belo-Osagie",
+      "screenTimeSeconds": 0,
+      "sketchCount": 0,
+      "powerRanking": 0,
+      "status": "present"
+    }
+  ]
+}
